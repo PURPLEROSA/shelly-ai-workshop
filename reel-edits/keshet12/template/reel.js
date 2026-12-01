@@ -16,6 +16,7 @@
   $('#nametag .nm b').textContent = D.name;
   $('#nametag .rl > span').innerHTML = ltrWrap(D.role);
   $('#endcard .hd').textContent = D.handle;
+  $('#bug .hd').textContent = D.handle;
   $('#endcard .ec-name').textContent = D.name;
   $('#endcard .ec-role').innerHTML = ltrWrap(D.role);
   const titleHtml = D.title.map((ln) => '<span class="tl">' + ln.map((tk) => `<span class="${tk.p ? 'p' : ''}">${ltrWrap(tk.w)}</span>`).join('') + '</span>').join('');
@@ -31,7 +32,7 @@
   const caps = $('#caps');
   D.caps.forEach((c) => {
     const g = el('div', 'g' + (c.q ? ' q' : ''));
-    if (c.q) g.appendChild(el('div', 'ql', '<i></i><span>השאלה</span>'));
+    if (c.q) g.appendChild(el('div', 'ql', `<i></i><span>${c.q === true ? 'השאלה' : c.q}</span>`));
     c.lines.forEach((ln) => {
       const l = el('div', 'ln');
       ln.forEach((tk) => { const w = el('span', 'w' + (tk.p ? ' p' : '') + (tk.s ? ' s' : ''), ltrWrap(tk.w)); tk.el = w; l.appendChild(w); });
@@ -143,7 +144,7 @@
   }
   // chips
   if (row) {
-    const tightStory = D.shots.filter((s) => s.mode === 'tight').pop();
+    const tightStory = D.shots.find((x) => row[0].t >= x.t0 - 1e-6 && row[0].t < x.t1) || D.shots.filter((x) => x.mode === 'tight').pop();   // the shot the row starts in
     if (D.path) {
       $('#chips').classList.add('path');
       const arrows = [...document.querySelectorAll('#chips .arrow')];
@@ -181,15 +182,27 @@
     D.slam.lines.forEach((ln) => ln.forEach((tk) => pop(tk.el, tk.t, tk.p)));
     tl.to('#slam', { autoAlpha: 0, filter: 'blur(18px)', scale: 1.05, duration: 0.17, ease: 'power1.in' }, endT - 0.02);
   }
+  // handle bug (top left) for the closing seconds of the talk
+  {
+    const lastTalk = D.shots.filter((x) => x.mode === 'tight' || x.mode === 'mid').pop();
+    const stop = D.slam ? D.slam.t0 : endT;
+    const bt = Math.max(stop - 4.0, lastTalk.t0 + 0.4);
+    if (stop - bt > 1.2) {
+      tl.set('#bug', { autoAlpha: 1 }, bt);
+      tl.fromTo('#bug', { x: -26, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, immediateRender: false }, bt);
+      tl.set('#bug', { autoAlpha: 0 }, stop - 0.002);
+    }
+  }
+  const shortEnd = D.nframes / FPS - endT < 0.7;
   // end card
   tl.set('#endcard', { autoAlpha: 1 }, endT - 0.002);
   tl.set(['#kicker', '#nametag', '#title'], { autoAlpha: 0 }, endT - 0.002);
   tl.to('#seam', { autoAlpha: 0, duration: 0.2, ease: 'power1.out' }, endT);
   tl.fromTo('#endcard', { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power1.out', immediateRender: false }, endT);
-  tl.fromTo('#endcard .ec-ig', { scale: 0.6, autoAlpha: 0, rotation: -14 }, { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.45, ease: 'back.out(1.8)', immediateRender: false }, endT + 0.13);
-  tl.fromTo('#endcard .ec-handle', { autoAlpha: 0, y: 26, filter: 'blur(12px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.34, immediateRender: false }, endT + 0.25);
-  tl.fromTo('#endcard .ec-line', { scaleX: 0 }, { scaleX: 1, duration: 0.42, ease: 'power2.out', immediateRender: false }, endT + 0.38);
-  tl.fromTo(['#endcard .ec-name', '#endcard .ec-role'], { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.34, stagger: 0.09, immediateRender: false }, endT + 0.48);
+  if (!shortEnd) tl.fromTo('#endcard .ec-ig', { scale: 0.6, autoAlpha: 0, rotation: -14 }, { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.45, ease: 'back.out(1.8)', immediateRender: false }, endT + 0.13);
+  if (!shortEnd) tl.fromTo('#endcard .ec-handle', { autoAlpha: 0, y: 26, filter: 'blur(12px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.34, immediateRender: false }, endT + 0.25);
+  if (!shortEnd) tl.fromTo('#endcard .ec-line', { scaleX: 0 }, { scaleX: 1, duration: 0.42, ease: 'power2.out', immediateRender: false }, endT + 0.38);
+  if (!shortEnd) tl.fromTo(['#endcard .ec-name', '#endcard .ec-role'], { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.34, stagger: 0.09, immediateRender: false }, endT + 0.48);
   tl.fromTo('#endcard .ec-glow', { scale: 0.7, opacity: 0.4 }, { scale: 1.08, opacity: 1, duration: 2.2, ease: 'sine.out', immediateRender: false }, endT);
   tl.set({}, {}, D.nframes / FPS + 0.5);
 
@@ -213,7 +226,7 @@
     const cutAmp = i === 0 ? 0 : (sh.jump ? 0.085 : 0.05), cutDur = sh.jump ? 0.42 : 0.32;
     const punch = 1 + cutAmp * (1 - ease3((t - sh.t0) / cutDur));
     const drift = sh.mode === 'tight' || sh.mode === 'mid' ? 0.035 : sh.mode === 'full' ? 0.07 : sh.mode === 'slam' ? 0.09 : 0.02;
-    let s = m.s * punch * (1 + drift * u);
+    let s = m.s * (sh.zoom || 1) * punch * (1 + drift * u);
     let blur = 0, bright = 1;
     if (sh.mode === 'slam') { const k = ease3((t - sh.t0) / 0.3); blur = 26 * k; s = (MODES.tight.s + (m.s - MODES.tight.s) * k) * (1 + drift * u); }
     if (ended && sh.mode !== 'slam') { const k = ease3((t - endT) / 0.25); blur = 24 * k; s *= 1 + 0.05 * k; }

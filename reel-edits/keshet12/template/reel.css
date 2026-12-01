@@ -40,6 +40,10 @@ body { font-family: 'Heebo', sans-serif; color: #fff; -webkit-font-smoothing: an
   background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.2); font-weight: 700; font-size: 28px; color: var(--cream); white-space: nowrap; }
 #kicker i, .st-k i, #title .kick i { width: 12px; height: 12px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 14px rgba(255,95,200,.95); flex: none; }
 
+#bug { position: absolute; top: 236px; left: 42px; height: 50px; padding: 0 20px 0 16px; border-radius: 25px; display: flex; align-items: center; gap: 9px;
+  background: rgba(11,9,18,.62); border: 1.5px solid rgba(255,255,255,.2); font-weight: 700; font-size: 24px; color: #fff; white-space: nowrap; visibility: hidden; }
+#bug .at { color: var(--banana); margin-right: -8px; }
+
 /* ---------- name tag: sits on the footage just above the seam (clear of the right icon column) */
 #nametag { position: absolute; right: 46px; top: calc(var(--panelY) - 132px); width: 760px; direction: rtl; text-align: right; visibility: hidden; }
 #nametag .nm { overflow: hidden; height: 70px; padding-right: 24px; position: relative; }

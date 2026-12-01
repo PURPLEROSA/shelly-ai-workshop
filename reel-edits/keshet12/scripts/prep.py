@@ -65,7 +65,12 @@ MARK = re.compile(r'[*~]')
 def parse_caps(markup, words):
     """groups '|', lines '/', *punch*, ~strike~ -> [[[{w,t,p,s}]]] with times taken from words in order."""
     groups, k, punch, strike = [], 0, False, False
+    labels = []
     for g in markup.split('|'):
+        g = g.strip()
+        labels.append({'?': 'השאלה', '!': 'באולפן'}.get(g[:1]))
+        if g[:1] in '?!':
+            g = g[1:]
         lines = []
         for ln in g.split('/'):
             toks = []
@@ -84,6 +89,7 @@ def parse_caps(markup, words):
                     strike = False
             lines.append(toks)
         groups.append(lines)
+    parse_caps.labels = labels
     return groups, k
 
 
@@ -102,7 +108,7 @@ for seg in reel['segments']:
     else:
         extract(f0, n)
         frames += list(range(f0, f0 + n))
-    audio_parts.append(('clip', a, seg['b'], n / FPS))
+    audio_parts.append(('clip', a, seg['b'], n / FPS, seg.get('fade_in', 0.012)))
     R2 = lambda src: round(t + (src - a), 3)   # source time -> reel time
 
     # words with source times
@@ -126,12 +132,13 @@ for seg in reel['segments']:
     seg_words[seg['id']] = [(w, R2(s)) for w, s in words]
 
     groups, used = parse_caps(seg['caps'], words)
+    glabels = list(parse_caps.labels)
     seg_end = t + n / FPS
     for gi, lines in enumerate(groups):
         for ln in lines:
             for tok in ln:
                 tok['t'] = R2(tok['t'])
-        caps.append(dict(t0=lines[0][0]['t'], t1=None, lines=lines, seg=seg['id'], seg_end=round(seg_end, 4), q=bool(seg.get('question'))))
+        caps.append(dict(t0=lines[0][0]['t'], t1=None, lines=lines, seg=seg['id'], seg_end=round(seg_end, 4), q=glabels[gi] or ('השאלה' if seg.get('question') else None)))
     if 'slam' in seg:
         sl, used2 = parse_caps(seg['slam'], words[seg['slam_from']:])
         lines = [ln for g in sl for ln in g]
@@ -148,14 +155,14 @@ for seg in reel['segments']:
     for sh in seg['shots']:
         s1 = R2(sh['to']) if 'to' in sh else seg_end
         shots.append(dict(t0=round(s0, 4), t1=round(s1, 4), mode=sh['mode'], cx=sh['cx'], jump=bool(sh.get('jump')),
-                          tag=bool(sh.get('tag', sh['mode'] == 'tight')), seg=seg['id']))
+                          tag=bool(sh.get('tag', sh['mode'] == 'tight')), zoom=sh.get('zoom', 1), seg=seg['id']))
         s0 = s1
     t = seg_end
 
 speech_end = t
 total = round(reel['duration'] * FPS)
 end_frames = total - len(frames)
-assert end_frames >= 20, f'only {end_frames} frames left for the end card'
+assert end_frames >= 8, f'only {end_frames} frames left for the end card'
 frames += [frames[-1]] * end_frames
 audio_parts.append(('silence', end_frames / FPS))
 
@@ -201,11 +208,11 @@ for i, part in enumerate(audio_parts):
     if part[0] == 'silence':
         filt.append(f'anullsrc=r=48000:cl=stereo,atrim=0:{part[1]:.5f}[p{i}]')
     else:
-        _, a, b, slot = part
+        _, a, b, slot, _fi = part
         d = b - a
         inputs += ['-ss', f'{a:.5f}', '-t', f'{d:.5f}', '-i', R.SRC]
         k = len(inputs) // 6 - 1
-        filt.append(f'[{k}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d=0.012,'
+        filt.append(f'[{k}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d={part[4]:.3f},'
                     f'afade=t=out:st={d - 0.03:.5f}:d=0.03,apad=whole_dur={slot:.5f},atrim=0:{slot:.5f}[p{i}]')
     labels.append(f'[p{i}]')
 filt.append(''.join(labels) + f'concat=n={len(labels)}:v=0:a=1[v]')
