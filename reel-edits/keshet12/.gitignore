@@ -1,0 +1,8 @@
+.venv/
+node_modules/
+source/
+renders/
+work/*
+!work/tr/
+work/tr/*
+!work/tr/clips.json

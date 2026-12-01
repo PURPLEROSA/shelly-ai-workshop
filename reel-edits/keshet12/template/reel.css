@@ -1,0 +1,129 @@
+:root {
+  --banana: #FAE67A; --pink: #FF5FC8; --violet: #9D7BFF; --cream: #FFF8EF; --ink: #0B0912;
+  --glow: linear-gradient(90deg, #FF5FC8, #9D7BFF);
+  --panelY: 1135px; --capY: 1300px; --capSize: 88px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; background: var(--ink); overflow: hidden; }
+body { font-family: 'Heebo', sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+
+/* ---------- footage */
+#vwrap { position: absolute; inset: 0; overflow: hidden; }
+#vid { position: absolute; left: 0; top: 0; width: 2560px; height: 1440px; transform-origin: 0 0; will-change: transform;
+  filter: contrast(1.06) saturate(1.03) brightness(.985); }
+#tone { position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% 30%, rgba(0,0,0,0) 55%, rgba(8,5,16,.34) 100%),
+    linear-gradient(180deg, rgba(11,9,18,.5) 0, rgba(11,9,18,0) 250px); }
+#dim { position: absolute; inset: 0; background: #07050C; opacity: 0; }
+
+/* ---------- lower panel */
+#panel { position: absolute; left: 0; right: 0; top: var(--panelY); bottom: 0; }
+#seamfade { position: absolute; left: 0; right: 0; top: -190px; height: 190px;
+  background: linear-gradient(180deg, rgba(11,9,18,0) 0, rgba(11,9,18,.5) 52%, rgba(11,9,18,.97) 100%); }
+#panelbg { position: absolute; inset: 0;
+  background:
+    radial-gradient(70% 55% at 88% 0%, rgba(255,95,200,.20), rgba(255,95,200,0) 70%),
+    radial-gradient(75% 60% at 8% 12%, rgba(157,123,255,.24), rgba(157,123,255,0) 72%),
+    radial-gradient(90% 26% at 50% 100%, rgba(157,123,255,.16), rgba(157,123,255,0) 100%),
+    linear-gradient(180deg, #120E1F 0, #0B0912 46%, #08060E 100%); }
+#seam { position: absolute; left: 0; right: 0; top: -2px; height: 4px; background: var(--glow);
+  box-shadow: 0 0 22px rgba(255,95,200,.75), 0 0 60px rgba(157,123,255,.55); }
+
+/* ---------- show badge (top right, over footage) */
+#kicker { position: absolute; top: 236px; right: 42px; height: 50px; padding: 0 20px 0 18px; border-radius: 25px;
+  display: flex; align-items: center; gap: 11px; direction: rtl;
+  background: rgba(11,9,18,.62); border: 1.5px solid rgba(255,255,255,.2);
+  font-weight: 700; font-size: 24px; letter-spacing: .01em; color: var(--cream); white-space: nowrap; }
+#title .kick { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 24px 0 22px; border-radius: 27px; margin-bottom: 18px;
+  background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.2); font-weight: 700; font-size: 28px; color: var(--cream); white-space: nowrap; }
+#kicker i, .st-k i, #title .kick i { width: 12px; height: 12px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 14px rgba(255,95,200,.95); flex: none; }
+
+/* ---------- name tag: sits on the footage just above the seam (clear of the right icon column) */
+#nametag { position: absolute; right: 46px; top: calc(var(--panelY) - 132px); width: 760px; direction: rtl; text-align: right; visibility: hidden; }
+#nametag .nm { overflow: hidden; height: 70px; padding-right: 24px; position: relative; }
+#nametag .nm::before { content: ''; position: absolute; right: 0; top: 11px; width: 8px; height: 96px; border-radius: 4px; background: var(--banana);
+  box-shadow: 0 0 18px rgba(250,230,122,.55); transform: scaleY(var(--bar, 1)); transform-origin: 50% 0; }
+#nametag { overflow: visible; }
+#nametag .nm { overflow: visible; }
+#nametag .nmclip { overflow: hidden; height: 70px; }
+#nametag .nm b { display: block; font-weight: 900; font-size: 56px; line-height: 70px; letter-spacing: -.01em; color: #fff;
+  text-shadow: 0 4px 22px rgba(0,0,0,.7), 0 1px 3px rgba(0,0,0,.6); white-space: nowrap; }
+#nametag .rl { overflow: hidden; height: 42px; padding-right: 24px; }
+#nametag .rl > span { display: block; font-weight: 600; font-size: 30px; line-height: 42px; color: var(--cream); letter-spacing: .01em; white-space: nowrap;
+  text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7); }
+
+/* ---------- hook title (wide beats) */
+#title { position: absolute; left: 60px; right: 60px; top: 826px; direction: rtl; text-align: center; visibility: hidden; }
+#title .tl { display: block; font-weight: 900; font-size: 104px; line-height: 1.08; letter-spacing: -.025em; white-space: nowrap; }
+#title .p, .st-t .p { color: var(--banana); text-shadow: 0 0 60px rgba(255,95,200,.38), 0 8px 34px rgba(0,0,0,.5); }
+#title .rule { width: 190px; height: 6px; border-radius: 3px; margin: 22px auto 0; background: var(--glow); transform-origin: 50% 50%; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* ---------- captions */
+#caps { position: absolute; left: 50px; width: 920px; top: var(--capY); height: 0; direction: rtl; }
+#caps .g { position: absolute; left: 0; right: 0; top: 0; transform: translateY(-50%); visibility: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#caps .ln { display: flex; flex-direction: row; direction: rtl; justify-content: center; gap: .23em; white-space: nowrap;
+  font-weight: 800; font-size: var(--capSize); line-height: 1.12; letter-spacing: -.02em; }
+#caps .w, #slam .w { display: inline-block; unicode-bidi: isolate; visibility: hidden; will-change: transform, filter, opacity;
+  text-shadow: 0 6px 30px rgba(0,0,0,.45); position: relative; }
+#caps .w.p { color: var(--banana); font-weight: 900; text-shadow: 0 0 56px rgba(255,95,200,.36), 0 8px 34px rgba(0,0,0,.5); }
+#caps .w.s::after { content: ''; position: absolute; left: -6%; right: -6%; top: 54%; height: 9px; border-radius: 5px; background: var(--pink);
+  box-shadow: 0 0 18px rgba(255,95,200,.8); transform: scaleX(var(--strike, 0)); transform-origin: 100% 50%; }
+
+/* ---------- chips row (list / path) */
+#chips { position: absolute; left: 50px; width: 920px; top: 1400px; height: 62px; direction: rtl; display: flex; justify-content: center; align-items: center; gap: 14px; visibility: hidden; }
+#chips .chip { height: 62px; border-radius: 31px; padding: 0 16px 0 24px; display: flex; align-items: center; gap: 12px; direction: rtl;
+  border: 2px solid rgba(255,255,255,.22); background: rgba(255,255,255,.05); white-space: nowrap; position: relative; }
+#chips .chip .n { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.14); color: rgba(255,255,255,.62);
+  font-weight: 800; font-size: 23px; display: flex; align-items: center; justify-content: center; flex: none; }
+#chips .chip .lb { font-weight: 700; font-size: 32px; color: #fff; opacity: 0; }
+#chips .chip.on { border-color: rgba(250,230,122,.92); background: rgba(250,230,122,.1); }
+#chips .chip.on .n { background: var(--banana); color: #17130a; }
+#chips.path { gap: 12px; }
+#chips.path .chip { padding: 0 24px; visibility: hidden; }
+#chips.path .chip .n { display: none; }
+#chips.path .chip .lb { font-size: 31px; }
+#chips.path .chip.on .lb { color: var(--banana); }
+#chips.path .chip.done { border-color: rgba(255,255,255,.38); background: rgba(255,255,255,.06); }
+#chips .arrow { font-weight: 800; font-size: 30px; color: rgba(255,255,255,.55); flex: none; visibility: hidden; }
+#chips .ring { position: absolute; inset: -2px; border-radius: 31px; border: 2px solid var(--violet); opacity: 0; box-shadow: 0 0 24px rgba(157,123,255,.7); }
+
+/* ---------- sting (cold open, full bleed) */
+#sting { position: absolute; inset: 0; visibility: hidden; direction: rtl; text-align: center;
+  background: linear-gradient(180deg, rgba(11,9,18,.86) 0, rgba(11,9,18,.72) 26%, rgba(11,9,18,.16) 40%, rgba(11,9,18,.1) 62%, rgba(11,9,18,.82) 100%); }
+#sting .st-k { position: absolute; left: 50%; transform: translateX(-50%); top: 250px; height: 60px; padding: 0 28px; border-radius: 30px;
+  display: flex; align-items: center; gap: 14px; background: rgba(11,9,18,.62); border: 1.5px solid rgba(255,255,255,.24);
+  font-weight: 700; font-size: 30px; color: var(--cream); white-space: nowrap; }
+#sting .st-t { position: absolute; left: 40px; right: 40px; top: 334px; }
+#sting .st-t .tl { display: block; font-weight: 900; font-size: 128px; line-height: 1.06; letter-spacing: -.03em; white-space: nowrap;
+  text-shadow: 0 10px 44px rgba(0,0,0,.7); }
+#sting .st-s { position: absolute; left: 0; right: 0; top: 1392px; font-weight: 600; font-size: 40px; color: rgba(255,248,239,.94); letter-spacing: .01em;
+  text-shadow: 0 4px 22px rgba(0,0,0,.8); }
+
+/* ---------- slam (typographic climax) */
+#slam { position: absolute; left: 50px; right: 50px; top: 830px; transform: translateY(-50%); visibility: hidden; direction: rtl;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#slam .ln { display: flex; flex-direction: row; direction: rtl; justify-content: center; gap: .22em; white-space: nowrap;
+  font-weight: 800; font-size: 122px; line-height: 1.1; letter-spacing: -.03em; color: var(--cream); }
+#slam .ln.big { font-weight: 900; font-size: 236px; line-height: 1.02; margin-top: 14px; }
+#slam .w.p { color: var(--banana); text-shadow: 0 0 80px rgba(255,95,200,.45), 0 12px 44px rgba(0,0,0,.55); }
+
+/* ---------- end card */
+#endcard { position: absolute; inset: 0; visibility: hidden; background: rgba(9,7,15,.93); }
+#endcard .ec-glow { position: absolute; left: 50%; top: 820px; width: 980px; height: 980px; margin: -490px 0 0 -490px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,95,200,.34), rgba(157,123,255,.24) 48%, rgba(157,123,255,0) 100%); }
+#endcard .ec-ig { position: absolute; left: 50%; top: 548px; margin-left: -90px; filter: drop-shadow(0 0 26px rgba(255,95,200,.55)); }
+#endcard .ec-handle { position: absolute; left: 0; right: 0; top: 772px; text-align: center; font-weight: 800; font-size: 86px; letter-spacing: -.01em; color: #fff; }
+#endcard .ec-handle .at { color: var(--banana); }
+#endcard .ec-line { position: absolute; left: 50%; top: 902px; width: 360px; height: 8px; margin-left: -180px; border-radius: 4px; background: var(--glow); transform-origin: 50% 50%; }
+#endcard .ec-name { position: absolute; left: 0; right: 0; top: 950px; text-align: center; direction: rtl; font-weight: 900; font-size: 68px; color: #fff; }
+#endcard .ec-role { position: absolute; left: 0; right: 0; top: 1050px; text-align: center; direction: rtl; font-weight: 500; font-size: 37px; color: rgba(255,248,239,.82); }
+
+/* ---------- cut flash + safe guide */
+#flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 130px rgba(157,123,255,.4); }
+#safe { position: absolute; inset: 0; pointer-events: none; display: none; }
+body.safe #safe { display: block; }
+#safe i { position: absolute; background: rgba(255,0,0,.28); }
