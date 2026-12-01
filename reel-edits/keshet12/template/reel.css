@@ -73,6 +73,12 @@ body { font-family: 'Heebo', sans-serif; color: #fff; -webkit-font-smoothing: an
 #caps .w.s::after { content: ''; position: absolute; left: -6%; right: -6%; top: 54%; height: 9px; border-radius: 5px; background: var(--pink);
   box-shadow: 0 0 18px rgba(255,95,200,.8); transform: scaleX(var(--strike, 0)); transform-origin: 100% 50%; }
 
+/* question beats: the host's words, marked as the question */
+#caps .g.q .ln { font-weight: 700; color: var(--cream); }
+#caps .ql { display: flex; align-items: center; gap: 10px; direction: rtl; height: 40px; padding: 0 18px 0 16px; border-radius: 20px; margin-bottom: 8px;
+  border: 1.5px solid rgba(157,123,255,.75); background: rgba(157,123,255,.14); font-weight: 700; font-size: 25px; letter-spacing: .04em; color: var(--cream); }
+#caps .ql i { width: 9px; height: 9px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 12px rgba(157,123,255,.95); }
+
 /* ---------- chips row (list / path) */
 #chips { position: absolute; left: 50px; width: 920px; top: 1400px; height: 62px; direction: rtl; display: flex; justify-content: center; align-items: center; gap: 14px; visibility: hidden; }
 #chips .chip { height: 62px; border-radius: 31px; padding: 0 16px 0 24px; display: flex; align-items: center; gap: 12px; direction: rtl;

@@ -30,7 +30,8 @@
   // captions
   const caps = $('#caps');
   D.caps.forEach((c) => {
-    const g = el('div', 'g');
+    const g = el('div', 'g' + (c.q ? ' q' : ''));
+    if (c.q) g.appendChild(el('div', 'ql', '<i></i><span>השאלה</span>'));
     c.lines.forEach((ln) => {
       const l = el('div', 'ln');
       ln.forEach((tk) => { const w = el('span', 'w' + (tk.p ? ' p' : '') + (tk.s ? ' s' : ''), ltrWrap(tk.w)); tk.el = w; l.appendChild(w); });
@@ -115,13 +116,13 @@
   let seenTight = false, tagT = null;
   D.shots.forEach((sh, i) => {
     const t0 = i === 0 ? 0 : sh.t0 - 0.002;
-    const wide = sh.mode === 'wide', tight = sh.mode === 'tight';
+    const wide = sh.mode === 'wide', tight = sh.mode === 'tight' || sh.mode === 'mid';
     tl.set('#title', { autoAlpha: wide ? 1 : 0 }, t0);
     tl.set('#kicker', { autoAlpha: tight ? 1 : 0 }, t0);
     tl.set('#panel', { autoAlpha: wide || tight || sh.mode === 'slam' ? 1 : 0 }, t0);
     tl.set('#sting', { autoAlpha: sh.mode === 'full' ? 1 : 0 }, t0);
-    tl.set('#nametag', { autoAlpha: tight ? 1 : 0 }, t0);
-    if (tight && !seenTight) { seenTight = true; tagT = sh.t0; }
+    tl.set('#nametag', { autoAlpha: sh.tag ? 1 : 0 }, t0);
+    if (sh.tag && !seenTight) { seenTight = true; tagT = sh.t0; }
     if (i > 0) tl.fromTo('#flash', { opacity: 1 }, { opacity: 0, duration: 0.22, ease: 'power1.out', immediateRender: false }, sh.t0 - 0.002);
     if (wide && i > 0 && D.shots[i - 1].mode !== 'full') tl.fromTo('#title', { scale: 1.04 }, { scale: 1, duration: 0.3, immediateRender: false }, sh.t0);
   });
@@ -198,6 +199,7 @@
   const MODES = {
     wide: { s: D.scale.wide, cy: 255, ay: 255 * D.scale.wide, panel: D.panel.wide },
     tight: { s: D.scale.tight, cy: 232, ay: 232 * D.scale.tight, panel: D.panel.tight },
+    mid: { s: 2.0, cy: 240, ay: 480, panel: 1060 },
     full: { s: 1920 / 720, cy: 360, ay: 960, panel: 1920 },
     slam: { s: 4.3, cy: 232, ay: 800, panel: 1920 },
   };
@@ -210,7 +212,7 @@
     const span = Math.max(0.3, sh.t1 - sh.t0), u = Math.min(1.2, (t - sh.t0) / span);
     const cutAmp = i === 0 ? 0 : (sh.jump ? 0.085 : 0.05), cutDur = sh.jump ? 0.42 : 0.32;
     const punch = 1 + cutAmp * (1 - ease3((t - sh.t0) / cutDur));
-    const drift = sh.mode === 'tight' ? 0.035 : sh.mode === 'full' ? 0.07 : sh.mode === 'slam' ? 0.09 : 0.02;
+    const drift = sh.mode === 'tight' || sh.mode === 'mid' ? 0.035 : sh.mode === 'full' ? 0.07 : sh.mode === 'slam' ? 0.09 : 0.02;
     let s = m.s * punch * (1 + drift * u);
     let blur = 0, bright = 1;
     if (sh.mode === 'slam') { const k = ease3((t - sh.t0) / 0.3); blur = 26 * k; s = (MODES.tight.s + (m.s - MODES.tight.s) * k) * (1 + drift * u); }

@@ -1,6 +1,6 @@
 # Keshet 12 interview reels
 
-Three vertical reels (15s / 20s / 30s) cut from the "חדשות הבוקר" interview: hosts introduce, jump to Shelly, full sentences only.
+Vertical reels cut from the "חדשות הבוקר" interview. Round 1: a15, b20, c30 (hosts introduce, jump to Shelly). Round 2: q20, q23 (name only, a question to Shelly, her full answer).
 
 - `reels.py`: the edit itself. Source in/out points, shots, titles, captions.
 - `template/`: the look (layout, palette, motion). `scripts/`: prep, audio, render, checks.

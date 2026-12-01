@@ -131,7 +131,7 @@ for seg in reel['segments']:
         for ln in lines:
             for tok in ln:
                 tok['t'] = R2(tok['t'])
-        caps.append(dict(t0=lines[0][0]['t'], t1=None, lines=lines, seg=seg['id'], seg_end=round(seg_end, 4)))
+        caps.append(dict(t0=lines[0][0]['t'], t1=None, lines=lines, seg=seg['id'], seg_end=round(seg_end, 4), q=bool(seg.get('question'))))
     if 'slam' in seg:
         sl, used2 = parse_caps(seg['slam'], words[seg['slam_from']:])
         lines = [ln for g in sl for ln in g]
@@ -148,7 +148,7 @@ for seg in reel['segments']:
     for sh in seg['shots']:
         s1 = R2(sh['to']) if 'to' in sh else seg_end
         shots.append(dict(t0=round(s0, 4), t1=round(s1, 4), mode=sh['mode'], cx=sh['cx'], jump=bool(sh.get('jump')),
-                          nametag=bool(sh.get('nametag')), seg=seg['id']))
+                          tag=bool(sh.get('tag', sh['mode'] == 'tight')), seg=seg['id']))
         s0 = s1
     t = seg_end
 
