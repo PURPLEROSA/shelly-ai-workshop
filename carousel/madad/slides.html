@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>מדד המבצעים · קרוסלה לאינסטגרם (1080×1440)</title>
+<style>
+@font-face{font-family:Bamberger;src:url('../../assets/bamberger-black.otf') format('opentype');font-weight:900}
+@font-face{font-family:Heebo;src:url('../../assets/heebo-hebrew-var.woff2') format('woff2');font-weight:100 900;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;src:url('../../assets/heebo-latin-var.woff2') format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Anton;src:url('../../assets/anton.ttf') format('truetype')}
+
+/* Palette = the index's own identity (navy + gold). Down/up pair validated for
+   colour-blind separation on the navy surface; direction is always doubled by an arrow and a sign. */
+:root{
+  --bg:#08122b;--panel:#0e1b3a;--panel2:#132449;--line:#22365f;--ink:#f3f5fb;--mut:#93a3c4;
+  --gold:#f7c948;--down:#1fb894;--up:#f2634f;--rest:#2b4170;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#1b1b21}
+body{font-family:Heebo,Arial,sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:48px;padding:48px 0;-webkit-font-smoothing:antialiased}
+svg{display:block}
+
+.slide{width:1080px;height:1440px;position:relative;overflow:hidden;display:flex;flex-direction:column;padding:132px 84px 78px;background:var(--bg);color:var(--ink);flex:none}
+.slide>*{position:relative;z-index:2}
+.glow{position:absolute;z-index:1;border-radius:50%;filter:blur(90px);pointer-events:none}
+
+.top{display:flex;justify-content:space-between;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:12px;border:2px solid var(--gold);color:var(--gold);border-radius:999px;padding:8px 26px 10px;font-weight:800;font-size:30px;line-height:1.2}
+.eyebrow{font-family:Anton;font-size:24px;letter-spacing:3.4px;color:var(--mut);direction:ltr}
+
+h1,h2{font-family:Bamberger,Heebo,sans-serif;font-weight:900;line-height:1.06;letter-spacing:-.5px;text-wrap:balance}
+h2{font-size:108px;margin-top:40px}
+.hl{color:var(--gold)}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.sub{font-size:33px;line-height:1.4;font-weight:500;color:var(--mut);margin-top:22px}
+.sub b{color:var(--ink);font-weight:700}
+
+.panel{background:var(--panel);border:1.5px solid var(--line);border-radius:44px}
+.note{display:flex;gap:18px;align-items:flex-start;font-size:36px;line-height:1.42;font-weight:700;text-wrap:balance}
+.note svg{flex:none;margin-top:10px}
+.note span{flex:1}
+
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1.5px solid var(--line);padding-top:24px;color:var(--mut)}
+.foot .h{font-family:Anton;font-size:24px;letter-spacing:2.6px;direction:ltr}
+.foot .s{font-weight:600;font-size:25px}
+
+/* direction marker: a triangle beside the number, never colour alone */
+.tri{display:inline-block;width:0;height:0;border-left:.3em solid transparent;border-right:.3em solid transparent;vertical-align:.08em;margin-inline-end:.18em}
+.tri.d{border-top:.46em solid var(--down)}
+.tri.u{border-bottom:.46em solid var(--up)}
+.tri.f{width:.6em;height:.14em;border:0;background:var(--mut);vertical-align:.3em}
+
+/* ---------- 01 cover ---------- */
+.cover{background:var(--gold);color:var(--bg)}
+.cover .pill{border-color:var(--bg);color:var(--bg)}
+.cover .eyebrow{color:var(--bg);opacity:.75}
+.cover h1{font-size:182px;line-height:1.02;margin-top:34px}
+.cover .lead{font-size:41px;line-height:1.4;font-weight:600;margin-top:28px;max-width:880px;text-wrap:balance}
+.board{margin-top:auto;background:var(--bg);color:var(--ink);border-radius:44px;padding:34px 44px 34px;display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:center;box-shadow:0 44px 70px -40px rgba(8,18,43,.75)}
+.board .k{font-size:27px;font-weight:600;color:var(--mut);line-height:1.3}
+.board .v{font-weight:900;font-size:124px;line-height:1;letter-spacing:-3px;margin-top:6px;direction:ltr;text-align:right}
+.board .c{font-size:25px;font-weight:600;color:var(--mut);margin-top:10px}
+
+/* ---------- 02 index chart ---------- */
+.chartbox{margin-top:30px;padding:26px 30px 18px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px}
+.tile{background:var(--panel);border:1.5px solid var(--line);border-radius:30px;padding:20px 26px 22px}
+.tile.key{border-color:var(--gold);background:var(--panel2)}
+.tile .k{font-size:27px;font-weight:600;color:var(--mut)}
+.tile .v{font-size:66px;font-weight:900;line-height:1.1;letter-spacing:-1.5px;margin-top:2px;direction:ltr;text-align:right}
+
+/* ---------- 03 stores ---------- */
+.dots{display:grid;grid-template-columns:repeat(13,40px);gap:19px;margin-top:40px;justify-content:space-between}
+.dots i{width:40px;height:40px;border-radius:50%;background:var(--rest)}
+.dots i.r{background:var(--up)}
+.legend{display:flex;gap:40px;margin-top:30px;font-size:29px;font-weight:600}
+.legend span{display:inline-flex;align-items:center;gap:12px}
+.legend i{width:24px;height:24px;border-radius:50%;background:var(--rest);flex:none}
+.legend i.r{background:var(--up)}
+
+/* ---------- 04 bars ---------- */
+.bars{margin-top:30px;padding:26px 40px 30px;display:flex;flex-direction:column;gap:17px}
+.bar .nm{display:flex;justify-content:space-between;align-items:baseline;font-size:33px;font-weight:700;line-height:1.2}
+.bar .nm b{font-weight:900;font-size:38px;direction:ltr}
+.bar .tr{height:22px;margin-top:8px;position:relative;border-right:3px solid var(--mut)}
+.bar .tr u{position:absolute;right:0;top:0;bottom:0;background:var(--down);border-radius:9px 0 0 9px;text-decoration:none}
+
+/* ---------- 05 board rows ---------- */
+.rows{margin-top:34px;padding:8px 38px}
+.rw{display:grid;grid-template-columns:1fr 300px 190px;align-items:center;gap:24px;padding:17px 0;border-bottom:1.5px solid var(--line)}
+.rw:last-child{border-bottom:0}
+.rw .nm{font-size:35px;font-weight:700;line-height:1.2}
+.rw .nm small{display:block;font-size:24px;font-weight:500;color:var(--mut);margin-top:3px}
+.rw .pc{font-size:46px;font-weight:900;direction:ltr;text-align:left;letter-spacing:-.5px}
+
+/* ---------- 06 written vs real ---------- */
+.ladder{margin-top:38px;padding:34px 40px 38px;display:flex;flex-direction:column;gap:26px}
+.lad .nm{display:flex;justify-content:space-between;align-items:baseline;font-size:33px;font-weight:600;color:var(--mut)}
+.lad .nm b{font-size:46px;font-weight:900;color:var(--ink);direction:ltr}
+.lad.x .nm b{text-decoration:line-through;text-decoration-thickness:4px;color:var(--mut)}
+.lad .tr{height:30px;margin-top:10px;position:relative;border-right:3px solid var(--mut)}
+.lad .tr u{position:absolute;right:0;top:0;bottom:0;border-radius:10px 0 0 10px;text-decoration:none;background:var(--ink)}
+.lad.x .tr u{background:repeating-linear-gradient(135deg,#4b5f8c 0 10px,#32446f 10px 20px)}
+.lad.n .tr u{background:var(--down)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+.duo .tile .v{font-size:84px}
+
+/* ---------- 07 method ---------- */
+.rules{margin-top:34px;display:flex;flex-direction:column;gap:16px}
+.rule{display:grid;grid-template-columns:76px 1fr;gap:22px;align-items:start;background:var(--panel);border:1.5px solid var(--line);border-radius:34px;padding:22px 34px 24px}
+.rule i{font-style:normal;font-family:Anton;font-size:52px;line-height:1.1;color:var(--gold);direction:ltr}
+.rule b{display:block;font-size:37px;font-weight:800;line-height:1.3}
+.rule span{display:block;font-size:30px;font-weight:500;color:var(--mut);line-height:1.38;margin-top:4px}
+.built{align-self:flex-start;margin-top:24px;display:inline-flex;align-items:center;gap:14px;background:var(--gold);color:var(--bg);border-radius:999px;padding:12px 30px 14px;font-weight:800;font-size:31px}
+
+/* ---------- 08 cta ---------- */
+.cta{background:var(--gold);color:var(--bg)}
+.cta .pill{border-color:var(--bg);color:var(--bg)}
+.cta .eyebrow{color:var(--bg);opacity:.75}
+.cta h2{font-size:138px;margin-top:34px}
+.inside{margin-top:38px;background:var(--bg);color:var(--ink);border-radius:44px;padding:12px 44px}
+.inside li{list-style:none;display:flex;align-items:center;gap:20px;font-size:38px;font-weight:700;line-height:1.3;padding:24px 0;border-bottom:1.5px solid var(--line)}
+.inside li:last-child{border-bottom:0}
+.inside li svg{flex:none}
+.ask{margin-top:26px;background:var(--bg);color:var(--ink);border-radius:44px;padding:30px 44px 36px;text-align:center}
+.ask b{display:block;font-family:Bamberger,Heebo;font-weight:900;font-size:86px;line-height:1.12}
+.ask b q{quotes:none;background:var(--gold);color:var(--bg);border-radius:20px;padding:0 22px 6px;margin:0 6px;display:inline-block}
+.ask span{display:block;font-size:35px;font-weight:600;color:var(--mut);margin-top:12px}
+.cta .foot{border-top-color:rgba(8,18,43,.3);color:var(--bg)}
+</style>
+</head>
+<body>
+
+<!-- ============ 01 · COVER ============ -->
+<section class="slide cover" id="s1">
+  <div class="top">
+    <span class="pill">מדד המבצעים</span>
+    <span class="eyebrow">@SHELLY_OR_GISSER</span>
+  </div>
+  <h1>130 חנויות.<br>1,800 מוצרים.<br>כל בוקר.</h1>
+  <p class="lead">בניתי ב-Antigravity סורק שבודק את המחיר האמיתי כל בוקר. חודש וחצי אחרי, הנה מה שהמבצעים שווים באמת.</p>
+  <div class="board">
+    <div>
+      <div class="k">המדד הכללי היום</div>
+      <div class="v" data-f="now2"></div>
+      <div class="c">100 = המחירים לפני המבצעים</div>
+    </div>
+    <div id="spark"></div>
+  </div>
+</section>
+
+<!-- ============ 02 · THE INDEX ============ -->
+<section class="slide" id="s2">
+  <div class="glow" style="width:640px;height:640px;background:#1c3f8f;left:-240px;top:-200px;opacity:.55"></div>
+  <div class="top">
+    <span class="pill">המדד הכללי</span>
+    <span class="eyebrow">THE BIG PICTURE</span>
+  </div>
+  <h2 style="font-size:100px">בשיא של בלאק פריידי<br>המחירים ירדו <span class="hl">ב-<span data-f="bf"></span>%</span></h2>
+  <p class="sub">המדד מתחיל ב-100, המחירים שלפני המבצעים. נמדד כל יום על <b><span data-f="nprod"></span> מוצרים</b>.</p>
+  <div class="panel chartbox" id="chart"></div>
+  <div class="tiles">
+    <div class="tile"><div class="k">שופינג IL</div><div class="v"><i class="tri d"></i><span data-f="sil"></span>%</div></div>
+    <div class="tile"><div class="k">3 ימים אחרי</div><div class="v"><i class="tri d"></i><span data-f="reb"></span>%</div></div>
+    <div class="tile key"><div class="k">בלאק פריידי</div><div class="v"><i class="tri d"></i><span data-f="bf"></span>%</div></div>
+  </div>
+  <div class="foot"><span class="h">@SHELLY_OR_GISSER</span><span class="s">מדד המבצעים · נכון ל-<span data-f="asof"></span></span></div>
+</section>
+
+<!-- ============ 03 · THE STORES ============ -->
+<section class="slide" id="s3">
+  <div class="glow" style="width:620px;height:620px;background:#f2634f;right:-300px;bottom:-240px;opacity:.2"></div>
+  <div class="top">
+    <span class="pill">החנויות</span>
+    <span class="eyebrow">MEANWHILE</span>
+  </div>
+  <h2>ובאותו זמן,<br><span class="hl"><span data-f="raised"></span> חנויות</span> העלו מחיר</h2>
+  <p class="sub">על מוצר אחד לפחות, מאז לפני המבצעים. כל עיגול הוא חנות במדד.</p>
+  <div class="dots" id="dots"></div>
+  <div class="legend">
+    <span><i class="r"></i>העלו מחיר על מוצר אחד לפחות · <span data-f="raised"></span></span>
+    <span><i></i>שאר החנויות במדד · <span data-f="rest"></span></span>
+  </div>
+  <div class="note" style="margin-top:38px"><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg><span>זה לא אומר שאין שם מבצעים. זה אומר שבודקים מוצר מוצר.</span></div>
+  <div class="foot"><span class="h">@SHELLY_OR_GISSER</span><span class="s">מדד המבצעים · נכון ל-<span data-f="asof"></span></span></div>
+</section>
+
+<!-- ============ 04 · WHERE IT WAS REAL ============ -->
+<section class="slide" id="s4">
+  <div class="glow" style="width:640px;height:640px;background:#1fb894;left:-300px;bottom:-260px;opacity:.16"></div>
+  <div class="top">
+    <span class="pill">הקטגוריות</span>
+    <span class="eyebrow">WHERE IT WAS REAL</span>
+  </div>
+  <h2 style="font-size:100px">איפה ההנחות<br>היו <span class="hl">אמיתיות</span></h2>
+  <p class="sub">שינוי מחיר ממוצע מול לפני המבצעים, לפי קטגוריה.</p>
+  <div class="panel bars" id="bars"></div>
+  <div class="note" style="margin-top:26px"><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg><span>ובבלאק פריידי עצמו? אופנה ירדה ב-<span data-f="fashbf"></span>%</span></div>
+  <div class="foot"><span class="h">@SHELLY_OR_GISSER</span><span class="s">מדד המבצעים · נכון ל-<span data-f="asof"></span></span></div>
+</section>
+
+<!-- ============ 05 · WHERE IT WASN'T ============ -->
+<section class="slide" id="s5">
+  <div class="top">
+    <span class="pill">הקטגוריות</span>
+    <span class="eyebrow">AND WHERE IT WASN'T</span>
+  </div>
+  <h2 style="font-size:100px"><span class="hl"><span data-f="nup"></span> קטגוריות</span> יקרות היום<br>יותר מלפני המבצעים</h2>
+  <p class="sub">כל קטגוריה כמו מניה. הקו האפור הוא 100, המחיר שלפני המבצעים.</p>
+  <div class="panel rows" id="rows"></div>
+  <div class="note" style="margin-top:30px"><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg><span data-f="uptext"></span></div>
+  <div class="foot"><span class="h">@SHELLY_OR_GISSER</span><span class="s">מדד המבצעים · נכון ל-<span data-f="asof"></span></span></div>
+</section>
+
+<!-- ============ 06 · WRITTEN VS REAL ============ -->
+<section class="slide" id="s6">
+  <div class="top">
+    <span class="pill">המחיר המחוק</span>
+    <span class="eyebrow">THE FINE PRINT</span>
+  </div>
+  <h2>החנות כתבה <span class="ltr"><span data-f="claimed"></span>%</span><br><span class="hl">בפועל: <span class="ltr"><span data-f="real"></span>%</span></span></h2>
+  <p class="sub">מוצר אחד מהמדד, שלושה מחירים.</p>
+  <div class="panel ladder" id="ladder"></div>
+  <div class="duo">
+    <div class="tile"><div class="k">מה שכתוב בדף</div><div class="v"><i class="tri d"></i><span data-f="claimed"></span>%</div></div>
+    <div class="tile key"><div class="k">מול המחיר שלפני המבצע</div><div class="v"><i class="tri d"></i><span data-f="real"></span>%</div></div>
+  </div>
+  <div class="note" style="margin-top:30px"><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg><span>עדיין הנחה שווה. רק לא זו שכתובה על הסטיקר.</span></div>
+  <div class="foot"><span class="h">@SHELLY_OR_GISSER</span><span class="s">מדד המבצעים · נכון ל-<span data-f="asof"></span></span></div>
+</section>
+
+<!-- ============ 07 · METHOD ============ -->
+<section class="slide" id="s7">
+  <div class="glow" style="width:620px;height:620px;background:#1c3f8f;right:-260px;top:-220px;opacity:.5"></div>
+  <div class="top">
+    <span class="pill">השיטה</span>
+    <span class="eyebrow">HOW IT'S MEASURED</span>
+  </div>
+  <h2>איך אני <span class="hl">יודעת?</span></h2>
+  <div class="rules">
+    <div class="rule"><i>01</i><div><b>נכנסים לחנות עצמה</b><span>כל בוקר הסורק נכנס לדפי המוצר בחנויות. בלי אתרי השוואת מחירים.</span></div></div>
+    <div class="rule"><i>02</i><div><b>משווים למחיר שלפני המבצע</b><span>הנחה אמיתית היא המחיר היום מול מה שהמוצר עלה לפני. לא מול המחיר המחוק.</span></div></div>
+    <div class="rule"><i>03</i><div><b>לא מאמינים לקפיצות</b><span>ירידה של 45% ומעלה ביום אחד לא נספרת בלי מחיר מחוק בדף שמאשר אותה.</span></div></div>
+    <div class="rule"><i>04</i><div><b>לא סופרים פירורים</b><span>לדירוג נכנסות רק הנחות של 10% לפחות ו-25 ₪ לפחות.</span></div></div>
+  </div>
+  <span class="built">בניתי את כל זה ב-Antigravity</span>
+  <div class="foot"><span class="h">@SHELLY_OR_GISSER</span><span class="s">מדד המבצעים</span></div>
+</section>
+
+<!-- ============ 08 · CTA ============ -->
+<section class="slide cta" id="s8">
+  <div class="top">
+    <span class="pill">המדד המלא</span>
+    <span class="eyebrow">UPDATED EVERY MORNING</span>
+  </div>
+  <h2>איפה ההנחות<br>האמיתיות עכשיו?</h2>
+  <ul class="inside">
+    <li><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg>ההנחות השוות היום, לפי ירידה אמיתית</li>
+    <li><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg>החנויות שלא העלו אף מחיר</li>
+    <li><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg>לוח הקטגוריות, מתעדכן כל בוקר</li>
+    <li><svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 0c1.6 9.4 7.6 15.4 17 17-9.4 1.6-15.4 7.6-17 17C15.4 24.6 9.4 18.6 0 17 9.4 15.4 15.4 9.4 17 0z" fill="#f7c948"/></svg>השיטה: איך כל מספר נמדד</li>
+  </ul>
+  <div class="ask"><b>כתבו <q>מדד</q> בתגובות</b><span>ואשלח לכם את המדד המלא לאינבוקס</span></div>
+  <div class="foot"><span class="h">@SHELLY_OR_GISSER</span><span class="s">לא המחיר הזול ביותר. ההנחה השווה ביותר.</span></div>
+</section>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.MADAD;
+  const BF = '2026-11-27';                       // Black Friday
+  const ov = D.overall.filter(p => p[1] != null);
+  const at = d => (ov.find(p => p[0] === d) || [])[1];
+  const day = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  const dm = s => (+s.slice(8, 10)) + '.' + (+s.slice(5, 7));
+  const f1 = v => Math.abs(v).toFixed(1);
+
+  const evEnd = D.event[D.event.length - 1];
+  const evVal = Math.min(...D.event.map(at).filter(v => v != null));
+  const rebDay = ov.find(p => day(p[0]) >= day(evEnd) + 3 * 864e5)[0];   // 3 days after the event
+  const last = ov[ov.length - 1];
+  const bfVal = at(BF);
+  const cats = D.cats.slice().sort((a, b) => a.chg - b.chg);
+  const ups = D.cats.filter(c => c.now > 100).sort((a, b) => b.chg - a.chg);
+  const fashion = D.cats.find(c => c.name.includes('אופנה'));
+  const catAt = (c, d) => (c.series.find(p => p[0] === d) || [])[1];
+
+  const F = {
+    now2: last[1].toFixed(2),
+    bf: f1(100 - bfVal), sil: f1(100 - evVal), reb: f1(100 - at(rebDay)),
+    nprod: D.n_products.toLocaleString('en-US'),
+    asof: dm(D.last_day) + '.' + D.last_day.slice(2, 4),
+    raised: D.raised_count, rest: D.n_stores - D.raised_count,
+    fashbf: f1(100 - catAt(fashion, BF)),
+    nup: ups.length,
+    claimed: D.example.claimed, real: Math.round(D.example.real),
+  };
+  const pc = D.cats.find(c => c.name.includes('מחשבים'));
+  F.uptext = `ומחשבים וטאבלטים? מדד של ${catAt(pc, BF).toFixed(1)} בבלאק פריידי. בלי הנחה בכלל.`;
+  document.querySelectorAll('[data-f]').forEach(el => { el.textContent = F[el.dataset.f]; });
+
+  /* ---- cover sparkline: one series, the title names it ---- */
+  (function () {
+    const W = 470, H = 230, P = 16;
+    const vs = ov.map(p => p[1]), lo = Math.min(...vs) - .4, hi = 100.4;
+    const X = i => P + i / (ov.length - 1) * (W - 2 * P), Y = v => P + (hi - v) / (hi - lo) * (H - 2 * P);
+    const d = ov.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    document.getElementById('spark').innerHTML =
+      `<svg viewBox="0 0 ${W} ${H}" width="100%"><line x1="${P}" x2="${W - P}" y1="${Y(100)}" y2="${Y(100)}" stroke="#22365f" stroke-width="2"/>` +
+      `<path d="${d}" fill="none" stroke="#f7c948" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<circle cx="${X(ov.length - 1)}" cy="${Y(last[1])}" r="11" fill="#f7c948" stroke="#08122b" stroke-width="5"/></svg>`;
+  })();
+
+  /* ---- 02: the index, day by day (time runs left to right, one y-axis) ---- */
+  (function () {
+    const W = 850, H = 430, L = 66, R = 34, T = 62, B = 50;
+    const t0 = day(ov[0][0]), t1 = day(last[0]);
+    const lo = 96.5, hi = 100.5;
+    const X = s => L + (day(s) - t0) / (t1 - t0) * (W - L - R);
+    const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    let g = '';
+    for (let v = 97; v <= 100; v++) {
+      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 100 ? '#3a5288' : '#22365f'}" stroke-width="${v === 100 ? 2 : 1.5}"/>`;
+      g += `<text x="${L - 14}" y="${Y(v) + 9}" text-anchor="end" font-size="25" font-weight="600" fill="#93a3c4">${v}</text>`;
+    }
+    // event band + Black Friday marker
+    const e1 = X(D.event[0]) - 9, e2 = X(evEnd) + 9;
+    g += `<rect x="${e1}" y="${T}" width="${e2 - e1}" height="${H - T - B}" fill="#f7c948" opacity=".2"/>`;
+    g += `<text x="${(e1 + e2) / 2}" y="${T - 20}" text-anchor="middle" font-size="27" font-weight="800" fill="#f3f5fb" direction="rtl" unicode-bidi="plaintext">שופינג IL</text>`;
+    g += `<line x1="${X(BF)}" x2="${X(BF)}" y1="${T}" y2="${Y(bfVal) - 16}" stroke="#5a6f9e" stroke-width="2"/>`;
+    g += `<text x="${X(BF)}" y="${T - 20}" text-anchor="middle" font-size="27" font-weight="800" fill="#f3f5fb" direction="rtl">בלאק פריידי</text>`;
+    // the line
+    g += `<path d="${ov.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#f7c948" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    // selective direct labels: the three moments + today
+    const evDay = D.event.find(d => at(d) === evVal);
+    [[evDay, 1], [rebDay, -1], [BF, 1], [last[0], -1]].forEach(([d, side]) => {
+      const x = X(d), y = Y(at(d));
+      g += `<circle cx="${x}" cy="${y}" r="10.5" fill="#f7c948" stroke="#0e1b3a" stroke-width="5"/>`;
+      const anchor = d === last[0] ? 'end' : 'middle', dx = d === last[0] ? 12 : 0;
+      g += `<text x="${x + dx}" y="${side > 0 ? y + 46 : y - 24}" text-anchor="${anchor}" font-size="30" font-weight="900" fill="#f3f5fb">${at(d).toFixed(1)}</text>`;
+    });
+    // x labels
+    [ov[0][0], evDay, BF, last[0]].forEach((d, i, a) => {
+      const anchor = i === 0 ? 'start' : i === a.length - 1 ? 'end' : 'middle';
+      const x = i === 0 ? L : i === a.length - 1 ? W - R + 14 : X(d);
+      g += `<text x="${x}" y="${H - 12}" text-anchor="${anchor}" font-size="25" font-weight="600" fill="#93a3c4">${dm(d)}</text>`;
+    });
+    document.getElementById('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" direction="ltr" font-family="Heebo">${g}</svg>`;
+  })();
+
+  /* ---- 03: one dot per store in the index ---- */
+  document.getElementById('dots').innerHTML =
+    Array.from({ length: D.n_stores }, (_, i) => `<i class="${i < D.raised_count ? 'r' : ''}"></i>`).join('');
+
+  /* ---- 04: biggest real drops (same polarity, one hue, value at the tip) ---- */
+  (function () {
+    const top = cats.filter(c => c.chg < 0).slice(0, 6), max = Math.abs(top[0].chg);
+    document.getElementById('bars').innerHTML = top.map(c =>
+      `<div class="bar"><div class="nm"><span>${c.name}</span><b><i class="tri d"></i>${f1(c.chg)}%</b></div>` +
+      `<div class="tr"><u style="width:${(Math.abs(c.chg) / max * 100).toFixed(1)}%"></u></div></div>`).join('');
+  })();
+
+  /* ---- 05: categories above 100, drawn as tickers on one shared scale ---- */
+  (function () {
+    const list = ups.slice(0, 5);
+    const all = list.flatMap(c => c.series.map(p => p[1]).filter(v => v != null));
+    const lo = Math.min(...all, 99) - .4, hi = Math.max(...all, 101) + .4;
+    const W = 300, H = 92, P = 10;
+    const t0 = day(D.overall[0][0]), t1 = day(last[0]);
+    document.getElementById('rows').innerHTML = list.map(c => {
+      const s = c.series.filter(p => p[1] != null);
+      const X = d => P + (day(d) - t0) / (t1 - t0) * (W - 2 * P), Y = v => P + (hi - v) / (hi - lo) * (H - 2 * P);
+      const path = s.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+      const e = s[s.length - 1];
+      const flat = Math.abs(c.chg) < .5;
+      return `<div class="rw"><div class="nm">${c.name}<small>${c.n} מוצרים במעקב</small></div>` +
+        `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" direction="ltr"><line x1="${P}" x2="${W - P}" y1="${Y(100)}" y2="${Y(100)}" stroke="#5a6f9e" stroke-width="2"/>` +
+        `<path d="${path}" fill="none" stroke="#f2634f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
+        `<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="8" fill="#f2634f" stroke="#0e1b3a" stroke-width="4"/></svg>` +
+        `<div class="pc"><i class="tri u"></i>${f1(c.chg)}%</div></div>`;
+    }).join('');
+  })();
+
+  /* ---- 06: three prices of one product, bars from a zero baseline ---- */
+  (function () {
+    const e = D.example, sh = v => '₪' + Math.round(v).toLocaleString('en-US');
+    const row = (cls, label, v) => `<div class="lad ${cls}"><div class="nm"><span>${label}</span><b>${sh(v)}</b></div><div class="tr"><u style="width:${(v / e.strike * 100).toFixed(1)}%"></u></div></div>`;
+    document.getElementById('ladder').innerHTML =
+      row('x', 'המחיר המחוק בדף', e.strike) + row('', 'המחיר לפני המבצע', e.before) + row('n', 'המחיר היום', e.now);
+  })();
+})();
+</script>
+</body>
+</html>
