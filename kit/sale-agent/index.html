@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>קיט סוכן הסיילים · שלי אור גיסר</title>
+<meta name="description" content="הפרומפט המלא, תבנית רשימת מעקב, צ׳קליסט הרשאות ו-4 בדיקות שמפילות מבצע מזויף. כל מה שצריך כדי שסוכן ב-Antigravity יסרוק בשבילכם סיילים כל בוקר.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="קיט סוכן הסיילים">
+<meta property="og:description" content="הסוכן שסורק סיילים ומבצעים כל בוקר. הפרומפט המלא + הקמה ב-Antigravity, בלי שורת קוד.">
+<meta property="og:image" content="https://purplerosa.github.io/shelly-ai-workshop/carousel/sale-agent/export/01-cover.png">
+<style>
+@font-face{font-family:Bamberger;src:url('../../assets/bamberger-black.otf') format('opentype');font-weight:900;font-display:swap}
+@font-face{font-family:Heebo;src:url('../../assets/heebo-hebrew-var.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;src:url('../../assets/heebo-latin-var.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Anton;src:url('../../assets/anton.ttf') format('truetype');font-display:swap}
+:root{--ink:#303039;--sky:#DDF4FF;--pink:#F4B8CA;--mag:#B93372;--plum:#60445d;--cream:#F7F2ED;--lilac:#E8E0F2;--line:#b9d1db;--paper:#fffdfb;
+--grad:linear-gradient(120deg,#c2337a 0%,#8e3fb8 55%,#5b4bd6 100%)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Heebo,Arial,sans-serif;background:var(--sky);color:var(--ink);line-height:1.65;font-size:18px;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+.eyebrow{font-family:Anton,Heebo,sans-serif;letter-spacing:2.4px;font-size:13px;color:var(--plum);direction:ltr;text-align:right}
+h1,h2{font-family:Bamberger,Heebo,sans-serif;font-weight:900;line-height:1.06;letter-spacing:-.3px;text-wrap:balance}
+.hl{background:linear-gradient(transparent 56%,var(--pink) 56%,var(--pink) 93%,transparent 93%);padding:0 6px;margin:0 -6px}
+
+header{padding:56px 0 34px}
+header h1{font-size:clamp(58px,15vw,104px);margin-top:14px}
+header p{font-size:20px;line-height:1.55;margin-top:20px;max-width:560px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.toc a{text-decoration:none;font-weight:700;font-size:15px;background:#ffffffb3;border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center}
+.toc a:hover,.toc a:focus-visible{background:#fff;border-color:var(--ink)}
+
+section{background:var(--paper);border-radius:28px;padding:30px 24px 32px;margin-bottom:18px;box-shadow:0 30px 60px -44px rgba(48,48,57,.5),0 0 0 1px rgba(48,48,57,.06)}
+.num{font-family:Anton,sans-serif;font-size:14px;letter-spacing:2px;color:var(--mag);display:inline-block;border:1px solid #d5a5b8;border-radius:999px;padding:5px 13px;direction:ltr}
+section h2{font-size:clamp(38px,9.5vw,54px);margin:14px 0 14px}
+section>p{margin-top:10px}
+ul.plain,ol.steps{list-style:none;margin-top:14px;display:flex;flex-direction:column;gap:12px}
+ul.plain li{display:flex;gap:12px;align-items:flex-start}
+ul.plain li::before{content:"";flex:none;width:12px;height:12px;margin-top:9px;background:var(--mag);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+ol.steps{counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;padding:14px 0;border-bottom:1px dashed #d9d0de}
+ol.steps li:last-child{border-bottom:0;padding-bottom:0}
+ol.steps li::before{content:counter(s,decimal-leading-zero);font-family:Anton,sans-serif;font-size:26px;line-height:1.25;color:var(--mag)}
+ol.steps b{display:block;font-weight:800;font-size:19px}
+code{font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:.88em;background:#F5F1F7;color:var(--plum);border-radius:8px;padding:2px 8px;direction:ltr;unicode-bidi:isolate;display:inline-block;font-weight:700}
+
+.prompt{background:var(--ink);color:#fff;border-radius:22px;padding:22px 20px 20px;margin:18px -10px 0}
+@media (min-width:640px){.prompt{margin-inline:0;padding:26px 28px 26px}}
+.prompt .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px dashed #5a5a68}
+.prompt .bar span{font-family:Anton,sans-serif;letter-spacing:2.4px;font-size:12px;color:var(--pink);direction:ltr}
+.copy{font:800 15px/1 Heebo,sans-serif;color:#fff;background:var(--grad);border:0;border-radius:999px;padding:0 20px;min-height:44px;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff55}
+.copy:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.copy.done{background:#fff;color:var(--mag)}
+.prompt pre{font:500 16.5px/1.7 Heebo,sans-serif;white-space:pre-wrap;word-break:break-word;direction:rtl;text-align:right}
+.prompt pre mark{background:#F6E9F1;color:var(--mag);border-radius:7px;padding:0 6px;font-weight:700}
+
+.en{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-weight:700}
+.tip{background:var(--lilac);border-radius:18px;padding:16px 18px;margin-top:18px;font-weight:600}
+.tip b{color:var(--mag)}
+.checks{display:grid;gap:12px;margin-top:16px}
+.check{border:1px solid #e3dbe7;border-radius:18px;padding:16px 18px}
+.check b{display:block;font-weight:800;font-size:19px;margin-bottom:2px}
+.check i{font-style:normal;font-family:Anton,sans-serif;color:var(--mag);font-size:15px;letter-spacing:1.5px;direction:ltr;display:inline-block;margin-bottom:4px}
+
+footer{padding:26px 0 60px;text-align:center}
+footer .sign{font-family:Bamberger,Heebo,sans-serif;font-weight:900;font-size:40px;line-height:1.1}
+footer p{margin-top:10px;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;margin-top:20px;border-radius:999px;background:var(--grad);color:#fff;font-weight:800;font-size:18px;text-decoration:none;box-shadow:inset 0 1px 0 #ffffff55,0 14px 30px -12px #8e3fb8cc}
+.btn:focus-visible{outline:3px solid var(--mag);outline-offset:3px}
+.small{font-size:14.5px;color:var(--plum);margin-top:18px}
+@media (min-width:640px){section{padding:38px 40px 40px}body{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">THE SALE AGENT KIT · SHELLY OR GISSER</div>
+  <h1>קיט סוכן <span class="hl">הסיילים</span></h1>
+  <p>כל מה שצריך כדי שסוכן ב-Antigravity יסרוק בשבילכם סיילים ומבצעים כל בוקר, ויחזיר שורה תחתונה: לקנות או לחכות. בלי שורת קוד אחת.</p>
+  <nav class="toc" aria-label="תוכן הקיט">
+    <a href="#before">לפני שמתחילים</a>
+    <a href="#prompt">הפרומפט המלא</a>
+    <a href="#setup">הקמה ב-5 צעדים</a>
+    <a href="#perms">הרשאות ותקלות</a>
+    <a href="#fake">מבצע מזויף?</a>
+  </nav>
+</header>
+
+<main>
+<section id="before">
+  <span class="num">00 · PREP</span>
+  <h2>לפני שמתחילים</h2>
+  <p>סוכן טוב מתחיל מרשימה טובה. תכינו את ארבעת הדברים האלה, וההקמה עצמה קצרה.</p>
+  <ul class="plain">
+    <li><span><b><span class="en">Antigravity App</span> מותקן.</b> האוטומציות (<span class="en">Automations</span>) זמינות באפליקציה.</span></li>
+    <li><span><b>3 עד 5 מוצרים שאתם באמת רוצים.</b> כמה שיותר מדויק: דגם, מידה, צבע, נפח.</span></li>
+    <li><span><b>תקרת מחיר לכל מוצר.</b> המספר שמעליו אתם לא קונים, גם אם כתוב ״70% הנחה״.</span></li>
+    <li><span><b>3 עד 5 אתרים שאתם סומכים עליהם.</b> רשימה סגורה עדיפה על ״תחפש בכל האינטרנט״.</span></li>
+  </ul>
+</section>
+
+<section id="prompt">
+  <span class="num">01 · PROMPT</span>
+  <h2>הפרומפט המלא</h2>
+  <p>מעתיקים, מחליפים את מה שמסומן בסוגריים, ומדביקים. הפרומפט כתוב כך שיעמוד לבד, כי כל ריצה של האוטומציה מתחילה שיחה חדשה בלי זיכרון.</p>
+  <div class="prompt">
+    <div class="bar"><span>FULL PROMPT</span><button class="copy" type="button" data-copy="p-full">העתקה</button></div>
+<pre id="p-full">אתה סוכן קניות אישי. המשימה שלך בריצה הזו: לבדוק את המחירים העדכניים של המוצרים ברשימה ולהחזיר לי דוח קצר.
+
+רשימת המעקב שלי (מוצר | תקרת מחיר):
+1. <mark>[מוצר 1, כולל דגם / מידה / צבע]</mark> | עד <mark>[X]</mark> ₪
+2. <mark>[מוצר 2]</mark> | עד <mark>[X]</mark> ₪
+3. <mark>[מוצר 3]</mark> | עד <mark>[X]</mark> ₪
+
+איפה לבדוק (רק באתרים האלה):
+- <mark>[אתר 1]</mark>
+- <mark>[אתר 2]</mark>
+- <mark>[אתר 3]</mark>
+
+כללים:
+1. בדוק רק מוצרים מהרשימה. אל תציע לי מוצרים אחרים.
+2. ציין מחיר סופי בשקלים, כולל משלוח לישראל ומיסים אם יש.
+3. סמן ״לקנות״ רק אם המחיר הסופי מתחת לתקרה שלי, או שהוא ירד ב-<mark>[15]</mark>% ומעלה מהמחיר הרגיל.
+4. בדיקת אמינות: אם האתר מציג ״מחיר לפני״, בדוק אם יש לך ראיה שזה באמת היה המחיר בשבועות האחרונים. אם אין, כתוב ״לא מאומת״. אל תנחש ואל תמציא מחירים.
+5. אם לא הצלחת לפתוח אתר או למצוא מוצר, כתוב את זה במפורש. אל תשלים מהזיכרון.
+
+פורמט הדוח:
+- כותרת: ״דוח סיילים״ + התאריך של היום.
+- טבלה: מוצר | מחיר היום | מחיר רגיל | אחוז ירידה | איפה (לינק ישיר) | החלטה: לקנות / לחכות / לא מאומת.
+- שורה אחת בסוף שמתחילה ב״בשורה התחתונה״, עם ההמלצה שלך להיום.
+- בלי הקדמות ובלי סיכומים ארוכים.</pre>
+  </div>
+
+  <div class="prompt">
+    <div class="bar"><span>WATCHLIST TEMPLATE</span><button class="copy" type="button" data-copy="p-list">העתקה</button></div>
+<pre id="p-list">רשימת המעקב שלי (מוצר | תקרת מחיר | למה אני רוצה אותו):
+1. <mark>[מוצר, דגם מדויק]</mark> | עד <mark>[X]</mark> ₪ | <mark>[צורך אמיתי / מתנה / שדרוג]</mark>
+2. <mark>[מוצר, דגם מדויק]</mark> | עד <mark>[X]</mark> ₪ | <mark>[...]</mark>
+3. <mark>[מוצר, דגם מדויק]</mark> | עד <mark>[X]</mark> ₪ | <mark>[...]</mark></pre>
+  </div>
+  <div class="tip"><b>טיפ:</b> העמודה ״למה אני רוצה אותו״ היא בשבילכם, לא בשביל הסוכן. מוצר שאין לכם מה לכתוב לידו לא צריך להיות ברשימה.</div>
+</section>
+
+<section id="setup">
+  <span class="num">02 · SETUP</span>
+  <h2>הקמה ב-5 צעדים</h2>
+  <ol class="steps">
+    <li><div><b>פותחים אוטומציה חדשה</b>באפליקציה של Antigravity מקלידים בשורת הצ׳אט <code>/automation</code>. אפשר גם דרך הלשונית <span class="en">Automations</span>, ושם <span class="en">Create with Prompt</span>.</div></li>
+    <li><div><b>בוחרים קצב ושעה</b>הסוכן ישאל באיזה קצב: <span class="en">Hourly</span>, <span class="en">Daily</span>, <span class="en">Weekly</span> או <span class="en">Custom</span>. בוחרים <span class="en">Daily</span> ושעה שנוחה לכם, למשל <span class="en">07:00</span>.</div></li>
+    <li><div><b>מדביקים את הפרומפט המלא</b>אחרי שמילאתם את הרשימה, התקרות והאתרים.</div></li>
+    <li><div><b>בוחרים ריצת ניסיון (<span class="en">Test run</span>)</b>הסוכן רץ פעם אחת מולכם ושומר בדיוק אילו הרשאות הוא היה צריך. זה הצעד שהכי קל לדלג עליו, והכי חשוב.</div></li>
+    <li><div><b>מדליקים</b>אוטומציה חדשה מופיעה תחת <span class="en">Paused</span>. נכנסים ללשונית <span class="en">Automations</span> ומפעילים אותה. אחרי ההפעלה אפשר גם ללחוץ <span class="en">Run Now</span> ולקבל דוח מיד.</div></li>
+  </ol>
+  <p class="small">הממשק של Antigravity מתעדכן מהר. אם משהו נראה אצלכם אחרת, זה התיעוד הרשמי: <a href="https://antigravity.google/docs/commands/automation/" target="_blank" rel="noopener">antigravity.google/docs/commands/automation</a></p>
+</section>
+
+<section id="perms">
+  <span class="num">03 · PERMISSIONS</span>
+  <h2>הרשאות ותקלות נפוצות</h2>
+  <ul class="plain">
+    <li><span><b>״הדוח חזר ריק״.</b> ריצה בלי השגחה דוחה אוטומטית כל פעולה שדורשת אישור. אם לא עשיתם ריצת ניסיון, הסוכן פשוט לא הורשה לפתוח את האתרים.</span></li>
+    <li><span><b>הרשאה לכל אתר בנפרד.</b> קריאת דף נראית כך: <code>read_url(shop.co.il)</code>. אתר שנטען רק בדפדפן מלא צריך גם <code>execute_url(shop.co.il)</code>.</span></li>
+    <li><span><b>הוספתם אתר חדש לפרומפט?</b> תוסיפו גם הרשאה בשבילו, או תריצו ריצת ניסיון חדשה.</span></li>
+    <li><span><b>״לא קיבלתי כלום בבוקר״.</b> בדקו שהאוטומציה לא נשארה על <span class="en">Paused</span>.</span></li>
+    <li><span><b>״הוא לא זוכר מה היה אתמול״.</b> נכון. כל ריצה מתחילה מאפס, ולכן כל ההוראות יושבות בפרומפט אחד.</span></li>
+    <li><span><b>מודל.</b> ברירת המחדל של אוטומציות היא <span class="en">Flash</span>. אם הדוחות שטחיים מדי, אפשר לבחור מודל חזק יותר.</span></li>
+  </ul>
+</section>
+
+<section id="fake">
+  <span class="num">04 · REALITY CHECK</span>
+  <h2>4 בדיקות שמפילות מבצע מזויף</h2>
+  <p>הסוכן עושה את הסריקה. את ההחלטה עושים אתם. אלה ארבע השאלות ששווה לשאול לפני שלוחצים על ״לתשלום״.</p>
+  <div class="checks">
+    <div class="check"><i>01</i><b>ה״מחיר לפני״ היה אי פעם המחיר?</b>מחיר מחירון שאף אחד לא שילם הוא לא נקודת השוואה. מה שקובע זה כמה המוצר עלה בפועל בשבועות האחרונים.</div>
+    <div class="check"><i>02</i><b>מה המחיר הסופי?</b>משלוח, מיסים ודמי טיפול יכולים למחוק את כל ההנחה. משווים רק מחיר סופי למחיר סופי.</div>
+    <div class="check"><i>03</i><b>זה אותו מוצר בדיוק?</b>בודקים מק״ט, שנת דגם ונפח. הרבה ״מבצעים״ הם על גרסה ישנה או על אריזה קטנה יותר.</div>
+    <div class="check"><i>04</i><b>הדחיפות אמיתית?</b>טיימר שמתאפס ו״נשארו 2 במלאי״ הם כלי מכירה. מבצע שחוזר כל שבוע הוא לא מבצע, הוא המחיר.</div>
+  </div>
+  <div class="tip"><b>ועוד דבר אחד:</b> סוכן יכול לטעות. לפני שקונים, נכנסים ללינק ורואים את המחיר בעיניים.</div>
+</section>
+</main>
+
+<footer>
+  <div class="sign">ה-AI שלכם חכם<br>בדיוק כמו ה-workflow שלכם.</div>
+  <p>בניתם את הסוכן? תראו לי את הדוח הראשון שלו.</p>
+  <a class="btn" href="https://instagram.com/shelly_or_gisser" target="_blank" rel="noopener">@shelly_or_gisser באינסטגרם</a>
+  <p class="small">שלי אור גיסר · הקיט הוא מדריך כללי ולא המלצת קנייה.</p>
+</footer>
+
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function (btn) {
+  btn.addEventListener('click', async function () {
+    var text = document.getElementById(btn.dataset.copy).innerText;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+    }
+    var old = btn.textContent;
+    btn.textContent = 'הועתק'; btn.classList.add('done');
+    setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1600);
+  });
+});
+</script>
+</body>
+</html>
