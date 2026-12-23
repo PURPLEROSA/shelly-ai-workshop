@@ -29,7 +29,7 @@ def temporal(d, i, reach=2):
         if ang > 4.5 or load(d, j) is None: continue
         if ref is None: ref = squash(c); dist = np.minimum(m * FAR, FAR); P = (r / L[..., None] * dist[..., None]) @ ROT[i, 1].T.astype(F32) + EYE[i, 1].astype(F32)
         cj, mj = load(d, j); q = (P - EYE[j, 1].astype(F32)) @ ROT[j, 1].astype(F32); z = np.maximum(-q[..., 2], 1e-3); k = LENS[j] / 36 * w; mx, my = (q[..., 0] / z * k + w / 2 - .5).astype(F32), (h / 2 - q[..., 1] / z * k - .5).astype(F32); dd = np.linalg.norm(q, axis=-1)
-        s = np.maximum(cv2.remap(cj, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(-9, -9, -9)), -1); zj = cv2.remap(mj, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=-1) * FAR; bad = (s.min(-1) < -.05) | (zj < 0) | (q[..., 2] > 0); s = np.maximum(s, 0)
+        s = np.maximum(cv2.remap(cj, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0); zj = cv2.remap(mj, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) * FAR; bad = (mx < 2) | (my < 2) | (mx > w - 3) | (my > h - 3) | (q[..., 2] > 0)
         g = np.exp(-((zj - dd) / (.04 * dd + .03)) ** 2 - (np.abs(squash(s) - ref).max(-1) / .030) ** 2) * (.9 - .15 * abs(i - j)); g[bad] = 0; acc += s * g[..., None]; wt += g
     return acc / wt[..., None], m
 def split(c, m):
