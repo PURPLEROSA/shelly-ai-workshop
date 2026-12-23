@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The whole film from nothing: ./make.sh [WIDTH HEIGHT SAMPLES]. Every step skips what is already on disk, so it can be stopped and resumed.
 set -euo pipefail
-cd "$(dirname "$0")/src"; PY=${PY:-python3}; B=../build; W=${1:-1152}; H=${2:-648}; SPP=${3:-7}; mkdir -p $B/geo $B/tex $B/exr $B/png
+cd "$(dirname "$0")/src"; PY=${PY:-python3}; B=../build; W=${1:-1152}; H=${2:-648}; SPP=${3:-6}; mkdir -p $B/geo $B/tex $B/exr $B/png
+[ -d $B/anny ] || { $PY -m pip download -q --no-deps -d $B anny==0.6.2 && $PY -m zipfile -e $B/anny-0.6.2-py3-none-any.whl $B/anny; }      # the open MakeHuman body, CC0
 [ -f $B/geo/body.npz ] || $PY geo_body.py $B/geo/body.npz
 [ -f $B/agx.npz ] || $PY lut.py
 $PY render.py $B/exr $W $H $SPP

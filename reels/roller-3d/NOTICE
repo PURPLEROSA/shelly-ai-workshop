@@ -1,3 +1,7 @@
+The skater's anatomy (base mesh, shape and expression targets, bone weights) is data of the MakeHuman community, released under CC0 1.0,
+read from the PyPI package `anny` 0.6.2 (NAVER Corp., Apache License 2.0; https://github.com/naver/anny). It is fetched at build time and not
+stored in this repository. src/anatomy.py reads that data with its own code.
+
 src/lut.py, the glitter, shafts and glare in src/post.py and the files in vendor/logan (vehicle, crowd, palm and shoreline kits) come from
 logan-view, https://github.com/hoodini/logan-view, MIT License, Copyright (c) 2026 Yuval Avidani; full text in vendor/logan/LICENSE.
 
