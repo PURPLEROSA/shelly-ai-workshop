@@ -1,3 +1,5 @@
 build
 __pycache__
 *.blend1
+# the 97 MB master is rebuilt by make.sh; roller-3d-share.mp4 is the light copy
+/roller-3d.mp4
