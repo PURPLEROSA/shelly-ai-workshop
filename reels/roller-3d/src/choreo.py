@@ -156,8 +156,8 @@ def faller(b, t):
     q[2] = max(q[2], .12); return q, w * c
 
 # ------------------------------------------------------------------ bake
-SUNK = [(0, 97, 17), (6, 106, 27), (10.5, 124, 42), (13.8, 158, 56), (14.2, 250, 40), (18.6, 293, 8.2), (22, 296, 5.6), (26, 298.5, 4.2), (30.5, 301, 2.6)]          # azimuth (from north, clockwise), elevation
-EVK = [(0, .0), (6, -.1), (10.5, -.45), (13.4, -.55), (14.0, .7), (14.7, 2.55), (18.2, 2.55), (18.9, 2.15), (19.45, 1.05), (20.2, .85), (23, .95), (26, 1.1), (30.5, 1.35)]                                    # exposure in stops, lagging behind doors like a real camera
+SUNK = [(0, 102, 34), (5, 114, 39), (7.6, 146, 50), (10.5, 176, 63), (13.8, 200, 64), (14.2, 250, 40), (18.6, 293, 8.2), (22, 296, 5.6), (26, 298.5, 4.2), (30.5, 301, 2.6)]          # azimuth (from north, clockwise), elevation
+EVK = [(0, -.1), (6, -.2), (10.5, -.35), (12, -.2), (13.4, -.1), (14.0, .25), (14.7, .10), (18.2, .10), (18.9, .15), (19.45, .55), (20.2, .85), (23, 1.0), (26, 1.15), (30.5, 1.45)]                                    # exposure in stops, lagging behind doors like a real camera
 def sun_dir(t): a = [np.interp(t, [k[0] for k in SUNK], [k[i] for k in SUNK]) for i in (1, 2)]; az, el = rad(a[0]), rad(a[1]); return V(math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))
 def bake(J, sub=.15, n=NF, hair=True):
     """Every track at three shutter moments (open, middle, close)."""
@@ -179,7 +179,7 @@ def bake(J, sub=.15, n=NF, hair=True):
             elif t < T_TOSS: M[:3, 3], M[:3, :3] = can_in_hand(D)
             else: tau = t - T_TOSS; tf = (vtoss[2] + math.sqrt(vtoss[2] ** 2 + 19.6 * (pt[2] - .035))) / 9.8; c = min(tau, tf); M[:3, :3] = rot((1, .5, .1), 9 * c) @ Rk_t; M[:3, 3] = pt + vtoss * c + V(0, 0, -4.9 * c * c)
             T['can'][i, m] = M
-            if m == 1: T['root'][i], T['yaw'][i] = R0, yaw; f = face if 15.8 < t < 18.4 else chest; T['foc'][i] = np.linalg.norm(f - P); T['ev'][i] = np.interp(t, [k[0] for k in EVK], [k[1] for k in EVK]); T['sun'][i] = sun_dir(t); T['lens'][i] = 22 - 7 * float(ss(.6, 2.6, t)); v = (root(t + .02)[0] - root(t - .02)[0]) / .04; T['speed'][i] = np.linalg.norm(v)
+            if m == 1: T['root'][i], T['yaw'][i] = R0, yaw; f = face if 15.8 < t < 18.4 else chest; T['foc'][i] = np.linalg.norm(f - P); T['ev'][i] = np.interp(t, [k[0] for k in EVK], [k[1] for k in EVK]); T['sun'][i] = sun_dir(t); T['lens'][i] = 24 - 7.5 * float(ss(.6, 2.6, t)); v = (root(t + .02)[0] - root(t - .02)[0]) / .04; T['speed'][i] = np.linalg.norm(v)
         dist += T['speed'][i] / FPS
         for k in 'RL':                                                          # wheels turn with the ground they cover
             for q in range(4): n_ = f'wh{q}{k}'; a = -dist / .038; A = np.eye(4); A[:3, :3] = Rx(a % (2 * math.pi)); o = J[n_]; A[:3, 3] = o - A[:3, :3] @ o; out[n_][i] = out['foot' + k][i] @ A

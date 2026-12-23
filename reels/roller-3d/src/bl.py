@@ -104,7 +104,10 @@ def scatter(name, meshes, pos, eul=None, scl=None, idx=None):
     me = bpy.data.meshes.new(name + '_pts'); me.vertices.add(n); me.vertices.foreach_set('co', pos.ravel())
     for k, a in (('rot', eul), ('scl', scl)): at = me.attributes.new(k, 'FLOAT_VECTOR', 'POINT'); at.data.foreach_set('vector', np.asarray(a, np.float32).ravel())
     at = me.attributes.new('idx', 'INT', 'POINT'); at.data.foreach_set('value', np.asarray(idx, np.int32)); me.update(); o = obj(me, name)
-    m = o.modifiers.new('s', 'NODES'); m.node_group = _inst_tree(); m[[s for s in m.node_group.interface.items_tree if s.name == 'Set'][0].identifier] = co; return o
+    m = o.modifiers.new('s', 'NODES'); m.node_group = _inst_tree(); sid = [s for s in m.node_group.interface.items_tree if s.name == 'Set'][0].identifier
+    if hasattr(m, 'properties'): getattr(m.properties.inputs, sid).value = co          # Blender 5.2 and later
+    else: m[sid] = co
+    return o
 
 # ------------------------------------------------------------------ baked animation: one key per frame, linear in between
 def _bag(idb):
