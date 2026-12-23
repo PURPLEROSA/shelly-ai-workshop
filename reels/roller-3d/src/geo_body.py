@@ -81,9 +81,9 @@ def top_sdf(P):
 v, f, n = surf(top_sdf, (-.17, -.15, 1.165), (.17, .165, 1.43), .0034); ang = np.arctan2(v[:, 0], v[:, 1] - 0.); put('top', v, f, n, ang=ang)
 STR = []                                                                                                                       # spaghetti straps follow the skin over the shoulder
 for sx in (-1, 1):
-    a = np.linspace(0, 1, 40); y = .088 - .195 * a; p = np.stack([sx * (.082 + .014 * np.sin(np.pi * a)), y, 1.55 + 0 * a], 1)
+    a = np.linspace(0, 1, 40); y = .088 - .195 * a; p = np.stack([sx * (.107 + .013 * np.sin(np.pi * a)), y, 1.55 + 0 * a], 1)
     for _ in range(60): p[:, 2] -= np.maximum(sk(p.astype(F)[None])[0] - .0050, -.002) * .8
-    lim = np.where(y > 0, 1.383, 1.364); p[:, 2] = np.maximum(p[:, 2], np.where((a < .10) | (a > .90), lim - .012, 0)); p[:, 2] = np.convolve(np.pad(p[:, 2], 4, 'edge'), np.ones(9) / 9, 'valid') + .0025 * np.sin(np.pi * a); STR.append(p)
+    lim = np.where(y > 0, 1.381, 1.360); p[:, 2] = np.maximum(p[:, 2], np.where((a < .10) | (a > .90), lim - .012, 0)); p[:, 2] = np.convolve(np.pad(p[:, 2], 4, 'edge'), np.ones(9) / 9, 'valid') + .0025 * np.sin(np.pi * a); STR.append(p)
 R['straps'] = np.array(STR)
 # necklace: hangs on the same skin
 a = np.linspace(-1, 1, 90); p = np.stack([.062 * np.sin(a * np.pi * .98) * 1.0, .02 + 0 * a, 1.5 + 0 * a], 1); ph = a * np.pi; p = np.stack([.066 * np.sin(ph) * (1 - .10 * np.cos(ph)), -.012 + .062 * np.cos(ph), 1.505 - .092 * np.exp(-(ph / 1.15) ** 2)], 1)

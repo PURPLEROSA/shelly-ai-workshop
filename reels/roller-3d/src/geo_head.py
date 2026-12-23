@@ -19,7 +19,7 @@ def pc(z, pts):
 FRONT = [(-10.2, 5.2), (-9.4, 7.35), (-8.7, 8.30), (-7.9, 8.52), (-6.75, 8.22), (-5.9, 8.42), (-5.3, 8.55), (-4.3, 8.62), (-3.5, 8.50), (-1.5, 8.05), (.6, 7.85), (1.4, 8.05), (2.4, 8.32), (4., 8.22), (5.4, 7.45), (6.6, 5.7), (7.6, 2.9), (8.4, 1.2)]       # profile of the face without the nose
 WIDE = [(-10.2, 1.3), (-9.4, 2.35), (-8.6, 3.25), (-7.4, 4.22), (-6., 5.02), (-4.4, 5.65), (-2.4, 6.22), (-.8, 6.42), (1., 6.38), (3., 6.42), (4.8, 6.0), (6.6, 4.0), (7.6, 1.9), (8.4, .8)]
 def mouth(x):
-    s = np.clip(x / MW, 0, 1); zl = MZ + .82 * s ** 2.1 - .06 * np.exp(-(x / .45) ** 2); hu = (.68 + .07 * np.exp(-((x - .50) / .34) ** 2) - .06 * np.exp(-(x / .22) ** 2)) * (1 - s ** 2.1) + .03; hl = .84 * (1 - s ** 2.6) + .03; return s, zl, hu, hl
+    s = np.clip(x / MW, 0, 1); zl = MZ + .74 * s ** 2.1 - .06 * np.exp(-(x / .45) ** 2); hu = (.68 + .07 * np.exp(-((x - .50) / .34) ** 2) - .06 * np.exp(-(x / .22) ** 2)) * (1 - s ** 2.1) + .03; hl = .84 * (1 - s ** 2.6) + .03; return s, zl, hu, hl
 def lips(x, z):
     """Bulge of the vermilion, with a crease between the lips and tucked corners."""
     s, zl, hu, hl = mouth(x); tu, tl = np.clip((z - zl) / hu, 0, 1), np.clip((zl - z) / hl, 0, 1); f = (1 - s ** 3.2)
@@ -51,9 +51,9 @@ hn = lambda P: su(head_sdf(P), neck_sdf(P), .014)
 def paint(v):
     """Where the lips, lash line, blush and lid shadow go."""
     H = toH(v); Q = m(H); x, z = Q[:, 0], H[:, 2]; s, zl, hu, hl = mouth(x); fr = H[:, 1] > 6; lip = st(-.02, .10, np.minimum(np.minimum(zl + hu - z, z - zl + hl), (MW - x) * .8)) * fr
-    o = lid_open(Q); line = np.exp(-(np.clip(-o, 0, 9) / .085) ** 2) * (Q[:, 1] > 6.9) * (np.abs(x - EYE[0]) < WE + .15) * (np.abs(z - EYE[2]) < 1.1) * np.where(z > EYE[2] + TILT * (x - EYE[0]) / WE, 1., .30)
-    line = np.maximum(line, .85 * np.exp(-((z - EYE[2] - TILT - .26 * (x - EYE[0] - WE)) / .075) ** 2) * st(EYE[0] + WE + .42, EYE[0] + WE - .1, x) * st(EYE[0] + WE * .8, EYE[0] + WE, x) * (Q[:, 1] > 5))
-    blush = G(x, z, 4.3, -2.2, 1.5, 1.25) * (H[:, 1] > 3) + .55 * G(x, z, 0, -2.4, .8, .7) * (H[:, 1] > 9); shade = (G(x, z, 3.3, 1.12, 1.55, .52) + .45 * G(x, z, 1.5, .4, .5, .8) + .08 * G(x, z, 3., -.75, 1.3, .35)) * (H[:, 1] > 5); return lip, line, blush, shade
+    o = lid_open(Q); line = np.exp(-(np.clip(-o, 0, 9) / .125) ** 2) * (Q[:, 1] > 6.9) * (np.abs(x - EYE[0]) < WE + .15) * (np.abs(z - EYE[2]) < 1.1) * np.where(z > EYE[2] + TILT * (x - EYE[0]) / WE, 1., .42)
+    line = np.maximum(line, .85 * np.exp(-((z - EYE[2] - TILT - .26 * (x - EYE[0] - WE)) / .105) ** 2) * st(EYE[0] + WE + .50, EYE[0] + WE - .1, x) * st(EYE[0] + WE * .8, EYE[0] + WE, x) * (Q[:, 1] > 5))
+    blush = G(x, z, 4.3, -2.2, 1.5, 1.25) * (H[:, 1] > 3) + .55 * G(x, z, 0, -2.4, .8, .7) * (H[:, 1] > 9); shade = (G(x, z, 3.3, 1.12, 1.55, .52) + .45 * G(x, z, 1.5, .4, .5, .8) + .08 * G(x, z, 3., -.75, 1.3, .35)) * (H[:, 1] > 5); line = np.maximum(line, .55 * np.exp(-((z - zl) / .085) ** 2) * st(MW + .05, MW - .25, x) * fr); return lip, line, blush, shade
 def lids(v, amt=1.):
     """Where every point goes when the upper lid comes down by amt (1 = shut): a turn about the eyeball, full at the margin, nothing at the brow."""
     H = toH(np.asarray(v, float)); Q = H.copy(); sx = np.where(Q[:, 0] < 0, -1., 1.); Q[:, 0] *= sx; r = np.linalg.norm(Q - EYE, axis=1); xx, up, lo = slit(Q[:, 0]); e = np.arctan2(Q[:, 2] - EYE[2], Q[:, 1] - EYE[1]); rad_ = np.sqrt(np.maximum(ER ** 2 - (Q[:, 0] - EYE[0]) ** 2, .15)); mu, ml = np.arcsin(np.clip((TILT * xx + up) / rad_, -.9, .9)), np.arcsin(np.clip((TILT * xx - lo) / rad_, -.9, .9))
@@ -76,6 +76,6 @@ def brows_lashes(g):
             x = 1.45 + 3.75 * a; mid = pc(np.array([a]), [(0, 1.90), (.35, 2.22), (.66, 2.50), (1, 1.98)])[0]; wd = np.interp(a, [0, .12, .6, 1], [.17, .31, .25, .06]); u = g.uniform(-1, 1); z = mid + u * wd; th = np.interp(a, [0, .15, .45, .7, 1], [1.25, .75, .35, .05, -.42]) - .30 * u * (a > .1) + g.normal(0, .08); l = np.interp(a, [0, .3, 1], [.46, .60, .42]) * g.uniform(.8, 1.1); q = np.array([[x + np.cos(th) * l * s_, 9., z + np.sin(th) * l * s_] for s_ in (0, .5, 1)]) / 100 + HC; q = settle(q, np.array([.0001, .0007, .0008])); q[:, 0] *= sx; B.append(q)
     L = []
     for sx in (-1, 1):
-        for i in range(86):
-            up = i < 62; a = g.uniform(-.80, .99) if up else g.uniform(-.55, .92); xx, u_, l_ = slit(np.array([EYE[0] + WE * a])); z = EYE[2] + TILT * a + (u_[0] + .03 if up else -l_[0] - .05); x = EYE[0] + WE * a; y = EYE[1] + np.sqrt(max(.05, (ER + .13) ** 2 - (x - EYE[0]) ** 2 - (z - EYE[2]) ** 2)); l = (np.interp(a, [-.8, 0, .7, 1], [.26, .48, .68, .66]) if up else .15) * g.uniform(.85, 1.1); o = np.array([.55 * a + g.normal(0, .06), .74, -.10 if up else -.35]); c = np.array([.20 * a, -.10, .72 if up else -.25]); q = np.array([np.array([x, y, z]) + o * l * s_ + c * l * s_ ** 1.8 for s_ in (0, .35, .7, 1)]) / 100 + HC; q[:, 0] *= sx; L.append(q)
+        for i in range(124):
+            up = i < 96; a = g.uniform(-.80, .99) if up else g.uniform(-.55, .92); xx, u_, l_ = slit(np.array([EYE[0] + WE * a])); z = EYE[2] + TILT * a + (u_[0] + .03 if up else -l_[0] - .05); x = EYE[0] + WE * a; y = EYE[1] + np.sqrt(max(.05, (ER + .13) ** 2 - (x - EYE[0]) ** 2 - (z - EYE[2]) ** 2)); l = (np.interp(a, [-.8, 0, .7, 1], [.30, .56, .80, .80]) if up else .15) * g.uniform(.85, 1.1); o = np.array([.55 * a + g.normal(0, .06), .74, -.10 if up else -.35]); c = np.array([.20 * a, -.10, .72 if up else -.25]); q = np.array([np.array([x, y, z]) + o * l * s_ + c * l * s_ ** 1.8 for s_ in (0, .35, .7, 1)]) / 100 + HC; q[:, 0] *= sx; L.append(q)
     return np.array(B), np.array(L)

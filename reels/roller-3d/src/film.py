@@ -36,7 +36,7 @@ class Film:
                 t = tt[f]; p = H[f, :3, :3] @ c + H[f, :3, 3]; cam = H[f, :3, :3].T @ (T['cam'][f, 1] - p); can = H[f, :3, :3].T @ (T['can'][f, 1, :3, 3] - p); u = float(C.bump(t, .7, 1., 2.0, 2.4) + C.bump(t, 16.34, 16.44, 16.66, 16.74) + C.bump(t, 17.0, 17.15, 18.3, 18.7) + C.bump(t, 22.7, 22.9, 24.1, 24.4)); w_ = float(C.bump(t, 15.8, 16., 16.32, 16.42) + C.bump(t, 16.68, 16.78, 16.92, 17.02)); d = C.unit(cam) * u + C.unit(can) * w_ + np.array([0, 1., -.06 + .05 * np.sin(t * 1.7)]) * max(0, 1 - u - w_); d = C.unit(d); yw = np.clip(math.atan2(-d[0], d[1]), -.55, .55); pt = np.clip(math.asin(d[2]), -.38, .28); lid[f] += (.08 + max(0, -pt) * 1.0 - max(0, pt) * .25) / 2; M = np.eye(4); M[:3, :3] = H[f, :3, :3] @ C.Rz(yw) @ C.Rx(pt); M[:3, 3] = p; g[f] = M
             key(k.eyes[i], g); k.eyes[i].scale = (er,) * 3
         for b_ in (.35, 3.1, 5.75, 9.0, 11.1, 13.3, 15.5, 16.34, 17.0, 18.65, 20.5, 22.6, 24.35, 26.): lid = np.maximum(lid, C.bump(tt, b_ - .07, b_, b_ + .03, b_ + .15))                              # blinks, most of them as the eyes jump
-        s.lid = lid; bake(k.lid, 'key_blocks["lid"].value', lid)
+        lid = .10 + .90 * lid; s.lid = lid; bake(k.lid, 'key_blocks["lid"].value', lid)
         cd = s.cd = bpy.data.cameras.new('cam'); cam = s.cam = obj(cd, 'cam'); sc.camera = cam; M = np.tile(np.eye(4), (NF, 1, 1)); M[:, :3, :3] = T['crot'][:, 1]; M[:, :3, 3] = T['cam'][:, 1]; key(cam, M); cd.sensor_width = 36; cd.clip_start = .03; cd.clip_end = 30000; bake(cd, 'lens', T['lens']); cd.dof.use_dof = True; cd.dof.aperture_fstop = 5.6; bake(cd.dof, 'focus_distance', T['foc']) if False else bake(cd, 'dof.focus_distance', T['foc'])
         if world: import world as W; s.W = W.World(s)
         else: s.stage()

@@ -21,8 +21,8 @@ def skin():
     m, t = material('skin')
     if not t: return m
     ob = t.ob(); n = t.noise(ob, 38, 4, .6); p = t.noise(ob, 1100, 2, .6); f = t.voro(ob, 420, rnd=1.)
-    c = t.mix(t.rng(n, .3, .7), (.52, .270, .165, 1), (.62, .345, .225, 1)); c = t.mix(t.mul(t.attr('blush'), .42), c, (.72, .20, .15, 1)); c = t.mix(t.mul(t.attr('shade'), .30), c, (.34, .17, .13, 1))
-    c = t.mix(t.mul(t.rng(f, .13, .05), t.rng(t.noise(ob, 60, 2), .52, .66, 0, .35)), c, (.36, .17, .09, 1)); c = t.mix(t.mul(t.attr('lip'), .86), c, (.53, .105, .12, 1)); c = t.mix(t.mul(t.attr('line'), .9), c, (.030, .014, .012, 1)); c = t.mix(t.attr('cap'), c, (.040, .020, .011, 1)); c = t.mix(t.attr('nail'), c, (.80, .05, .22, 1))
+    c = t.mix(t.rng(n, .3, .7), (.52, .270, .165, 1), (.62, .345, .225, 1)); c = t.mix(t.mul(t.attr('blush'), .42), c, (.72, .20, .15, 1)); c = t.mix(t.mul(t.attr('shade'), .44), c, (.30, .125, .125, 1))
+    c = t.mix(t.mul(t.rng(f, .13, .05), t.rng(t.noise(ob, 60, 2), .52, .66, 0, .35)), c, (.36, .17, .09, 1)); c = t.mix(t.mul(t.attr('lip'), .92), c, (.60, .070, .125, 1)); c = t.mix(t.mul(t.attr('line'), .9), c, (.030, .014, .012, 1)); c = t.mix(t.attr('cap'), c, (.040, .020, .011, 1)); c = t.mix(t.attr('nail'), c, (.80, .05, .22, 1))
     r = t.mix(t.attr('lip'), t.rng(n, .3, .7, .40, .54), .30); r = t.mix(t.attr('nail'), r, .10); b = t.bump(p, .00035, .55); b = t.bump(f, .0004, .25, b)
     t.out(t.pbr(c, r, **{'Normal': b, 'Subsurface Weight': .16, 'Subsurface Radius': (1., .32, .16), 'Subsurface Scale': .0075, 'Specular IOR Level': .45, 'Sheen Weight': .06, 'Coat Weight': t.mul(t.attr('nail'), .8)})); return m
 def holo():
@@ -54,8 +54,8 @@ def eyemat():
     """One sphere: white, veined towards the corners, hazel-green iris with a dark ring, pupil; a wet coat. Local +y looks out."""
     m, t = material('eye')
     if not t: return m
-    o = t.ob(); x, y, z = t.sep(o)[:]; r = t.m('SQRT', t.add(t.mul(x, x), t.mul(z, z))); a = t.m('ARCTAN2', z, x); fib = t.noise(t.n('ShaderNodeCombineXYZ', {0: t.mul(a, 6.), 1: t.mul(r, 2.)}).outputs[0], 3., 3); ir = t.ramp(t.add(t.rng(r, .10, .53), t.mul(t.m('SUBTRACT', fib, .5), .5)), [(0, (.20, .10, .025)), (.35, (.17, .13, .035)), (.7, (.085, .13, .070)), (.92, (.030, .045, .035)), (1, (.012, .016, .016))])
-    w = t.mix(t.rng(r, .5, 1.), (.80, .76, .72, 1), (.70, .50, .44, 1)); c = t.mix(t.rng(r, .56, .515, 0, 1, True), w, ir); c = t.mix(t.rng(r, .215, .190, 0, 1, True), c, (.002, .002, .002, 1)); front = t.m('GREATER_THAN', y, 0.); c = t.mix(front, (.7, .6, .55, 1), c); t.out(t.pbr(c, .35, **{'Coat Weight': 1., 'Coat Roughness': .02, 'Coat IOR': 1.38, 'Specular IOR Level': .3})); return m
+    o = t.ob(); x, y, z = t.sep(o)[:]; r = t.m('SQRT', t.add(t.mul(x, x), t.mul(z, z))); a = t.m('ARCTAN2', z, x); fib = t.noise(t.n('ShaderNodeCombineXYZ', {0: t.mul(a, 6.), 1: t.mul(r, 2.)}).outputs[0], 3., 3); ir = t.ramp(t.add(t.rng(r, .10, .585), t.mul(t.m('SUBTRACT', fib, .5), .5)), [(0, (.20, .10, .025)), (.35, (.17, .13, .035)), (.7, (.085, .13, .070)), (.92, (.030, .045, .035)), (1, (.012, .016, .016))])
+    w = t.mix(t.rng(r, .5, 1.), (.68, .64, .61, 1), (.60, .42, .37, 1)); c = t.mix(t.rng(r, .615, .57, 0, 1, True), w, ir); c = t.mix(t.rng(r, .245, .215, 0, 1, True), c, (.002, .002, .002, 1)); front = t.m('GREATER_THAN', y, 0.); c = t.mix(front, (.7, .6, .55, 1), c); t.out(t.pbr(c, .35, **{'Coat Weight': 1., 'Coat Roughness': .02, 'Coat IOR': 1.38, 'Specular IOR Level': .3})); return m
 def gold(): return plain('gold', (.95, .62, .22), .22, 1.)
 
 # ------------------------------------------------------------------ building
@@ -69,7 +69,7 @@ class Skater:
         h_ = s.parts['head']; h_.shape_key_add(name='Basis'); kb = h_.shape_key_add(name='lid'); kb.data.foreach_set('co', GH.lids(v, 1.).astype(np.float32).ravel()); s.lid = h_.data.shape_keys
         o = s.skin('skin', skin(), s.w_body(b['skin_v']))
         s.skin('top', rib(), s.w_body(b['top_v'], arms=False), dict(ang=b['top_ang'])); s.skin('pants', holo(), s.w_pants(b['pants_v']))
-        for i, p in enumerate(b['straps']): v, f = tube_along(p, .0021, 6, (2.1, .8)); s.mesh(f'strap{i}', v, f, plain('strap', (.72, .018, .15), .7), s.w_body(v, arms=False))
+        for i, p in enumerate(b['straps']): v, f = tube_along(p, .0026, 8, (2.1, .8)); s.mesh(f'strap{i}', v, f, plain('strap', (.72, .018, .15), .7), s.w_body(v, arms=False))
         v, f = tube_along(b['chain'], .00075, 4); s.mesh('chain', v, f, gold(), dict(neck=st(1.49, 1.53, v[:, 2]), chest=1 - st(1.49, 1.53, v[:, 2])))
         c, n = b['pend']; v, f = bevel_box(.017, .0022, .021, .0008); up = np.array([0, 0, 1.]); y = n; x = np.cross(y, up); x /= np.linalg.norm(x); zz = np.cross(x, y); v = v @ np.stack([x, y, zz]) + c + n * .0035 - zz * .012; s.mesh('pendant', v, f, plain('goldhammer', (.95, .62, .22), .3, 1., .0012, 420), dict(chest=np.ones(len(v))))
         v, f = np.zeros((0, 3)), []; S = Soup()
@@ -88,7 +88,7 @@ class Skater:
         s.eyes = []
         for i, c in enumerate(b['eye']):
             v, f = lathe([(1.0 * np.sin(a), 1.0 * np.cos(a)) for a in np.linspace(.001, np.pi - .001, 26)], 40, False); v = v[:, [0, 2, 1]]; s.eyes.append(obj(mesh(f'eye{i}', v, [f[0]], mats=eyemat()), f'eye{i}'))
-        s.brow = curves_obj('brow', b['brow'], (.00020, .00007), plain('browm', (.085, .045, .025), .6)); s.lash = curves_obj('lash', b['lash'], (.00019, .00005), plain('lashm', (.006, .004, .004), .5)); s.hair = None
+        s.brow = curves_obj('brow', b['brow'], (.00025, .00008), plain('browm', (.060, .030, .016), .6)); s.lash = curves_obj('lash', b['lash'], (.00026, .00006), plain('lashm', (.006, .004, .004), .5)); s.hair = None
         if hair: s.H0 = b['hair'].astype(np.float32); s.hair = curves_obj('hair', s.H0, (.00066, .00020), hairmat()); s.hair_weights(s.H0, b['hair_front'])
         s.onhead = [s.brow, s.lash] + ([s.hair] if hair else [])
     def set_lids(s, a):

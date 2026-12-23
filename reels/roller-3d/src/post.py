@@ -34,7 +34,7 @@ def temporal(d, i, reach=2):
     return acc / wt[..., None], m
 def split(c, m):
     """A pixel on the edge of a leaf averages near and sky distances. Undo that: distance of the near part, and how much of the pixel is sky."""
-    cut = .20; s = np.clip((m - cut) / (1 - cut), 0, 1); near = cv2.erode(np.where(m > cut, 1., m).astype(F32), np.ones((5, 5), np.uint8)); dist = np.where(m > cut, np.minimum(near, cut), m) * FAR
+    near = cv2.erode(m, np.ones((7, 7), np.uint8)); mixed = m - near > .02; s = np.where(mixed, np.clip((m - near) / np.maximum(1 - near, 1e-3), 0, 1), m > .999).astype(F32); dist = np.where(mixed, near, m) * FAR
     g = np.log2(np.maximum(c.mean(-1), 1e-3)).astype(F32); bx = lambda x: cv2.blur(x.astype(F32), (7, 7)); mg, ms = bx(g), bx(s); a = (bx(g * s) - mg * ms) / (bx(g * g) - mg * mg + .02); q = np.clip(bx(a) * g + bx(ms - a * mg), 0, 1); edge = (cv2.dilate(s.astype(F32), np.ones((5, 5))) - cv2.erode(s.astype(F32), np.ones((5, 5)))) > .02; return np.where(edge, q, s).astype(F32), cv2.medianBlur(dist.astype(F32), 5)
 def hg(c, g): return (1 - g * g) / (1 + g * g - 2 * g * c) ** 1.5
 KT = [0, 6, 13.5, 19.6, 24, 30]
