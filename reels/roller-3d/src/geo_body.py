@@ -7,7 +7,7 @@ from scipy.ndimage import map_coordinates
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'body.npz'; F = np.float32; R = {}
 # ---- skeleton (shared with rig.py)
 HIP, KNEE, ANK = np.array([.088, 0, 1.005]), np.array([.094, .012, .592]), np.array([.096, 0, .178]); SHO = np.array([.162, -.008, 1.432]); ARM = np.array([np.sin(np.radians(35)), 0, -np.cos(np.radians(35))]); ELB = SHO + ARM * .272; WRI = ELB + ARM * .240
-J = dict(pelvis=(0, 0, 1.03), spine=(0, 0, 1.12), chest=(0, 0, 1.24), neck=(0, -.012, 1.478), head=(0, .004, 1.568), hip=HIP, knee=KNEE, ank=ANK, cla=(.03, 0, 1.445), sho=SHO, elb=ELB, wri=WRI)
+J = dict(pelvis=(0, 0, 1.03), spine=(0, 0, 1.12), chest=(0, 0, 1.24), neck=(0, -.012, 1.478), head=(0, .004, 1.552), hip=HIP, knee=KNEE, ank=ANK, cla=(.03, 0, 1.445), sho=SHO, elb=ELB, wri=WRI)
 
 # ---- distance helpers on point arrays P (..., 3)
 def ln(v): return np.sqrt((v * v).sum(-1))
@@ -51,48 +51,8 @@ def put(k, v, f, n, **a):
 T0 = time.time()
 
 # =====================================================================  HEAD (centimetres, origin between the ears)
-HC = np.array([0, .012, 1.672]); toH = lambda P: (P - F(HC)) * 100
-def m(P): return np.concatenate([np.abs(P[..., :1]), P[..., 1:]], -1)                                                       # mirror x
-EYE = np.array([3.15, 6.55, .30]); ER = 1.46
-def lid_open(Q):
-    """Almond opening of the eye: signed vertical clearance in cm, > 0 inside."""
-    x = (Q[..., 0] - EYE[0]) / 1.72; z = Q[..., 2] - EYE[2] - .20 * x; up = .52 * np.sqrt(np.clip(1 - np.clip(x, -1, 1) ** 2, 0, 1)) ** .9; lo = .34 * np.sqrt(np.clip(1 - np.clip(x, -1, 1) ** 2, 0, 1)); return np.where(np.abs(x) < 1, np.minimum(up - z, z + lo), -1.)
-def head_sdf(P):
-    H = toH(P); Q = m(H)
-    d = ell(H, (0, -1.3, 3.0), (7.15, 9.0, 7.6)); d = su(d, ell(H, (0, 2.1, -1.0), (5.60, 6.15, 6.6)), 2.2)
-    d = su(d, cone(Q, (4.25, .3, -3.5), (.95, 6.25, -7.35), 1.25, 1.25), 2.6); d = su(d, sph(H, (0, 6.75, -7.45), 1.25), 1.6)     # jaw, chin
-    d = su(d, ell(Q, (3.95, 5.15, -1.75), (1.8, 1.8, 1.35)), 2.0)                                                              # cheekbone
-    d = su(d, ell(Q, (2.95, 6.1, -4.0), (1.95, 1.6, 1.55)), 2.0)                                                                # cheek, lifted by the smile
-    d = su(d, cone(Q, (1.3, 7.55, 2.45), (4.4, 6.0, 2.55), .45, .4), 1.6)                                                       # brow, soft
-    d = ss_(d, ell(Q, (3.2, 9.15, .25), (2.25, 1.75, 1.45)), 1.3)                                                               # orbit
-    n = cone(H, (0, 7.75, 1.3), (0, 9.35, -1.75), .36, .46); n = su(n, sph(H, (0, 9.45, -1.95), .54), .6); n = su(n, ell(Q, (.70, 8.70, -2.20), (.48, .66, .43)), .42); d = su(d, n, .95)
-    d = ss_(d, ell(Q, (.38, 9.15, -2.60), (.20, .34, .20)), .20)                                                                # nostrils
-    d = ss_(d, cone(H, (0, 8.75, -3.1), (0, 8.55, -4.1), .18, .24), .5)                                                          # philtrum
-    # lips along a curve that bows round the teeth, corners up: a smile with the mouth just closed
-    x = Q[..., 0]; w = 2.62; s = np.clip(x / w, 0, 1); yl = 8.12 - 1.50 * s ** 2; zl = -4.98 + .66 * s ** 2.2
-    up = np.sqrt((x - np.minimum(x, w)) ** 2 + ((H[..., 1] - yl) / 1.0) ** 2 + ((H[..., 2] - zl - .30 + .10 * np.exp(-(x / .35) ** 2)) / .95) ** 2) - (.46 * (1 - s ** 2.4) + .05)
-    lo = np.sqrt((x - np.minimum(x, w)) ** 2 + ((H[..., 1] - yl + .02) / 1.0) ** 2 + ((H[..., 2] - zl + .40) / 1.0) ** 2) - (.57 * (1 - s ** 2.2) + .04)
-    d = su(d, up, .42); d = su(d, lo, .42)
-    cr = np.sqrt((x - np.minimum(x, w - .30)) ** 2 + np.maximum(np.abs(H[..., 1] - yl - .35) - .22, 0) ** 2 + (H[..., 2] - zl) ** 2) - .045; d = ss_(d, cr, .14)
-    d = ss_(d, sph(Q, (3.02, 6.95, -4.40), .20), .7)                                                                               # corners tuck in
-    # lids: a skin over the eyeball with an almond cut
-    li = sph(Q, EYE, ER + .17); d = su(d, np.where(Q[..., 1] > 4.6, li, 9.), .40); cut = np.minimum(lid_open(Q) * .9, Q[..., 1] - 6.3); d = np.maximum(d, cut); d = np.maximum(d, -(sph(Q, EYE, ER + .02)))
-    fold = np.abs(sph(Q, EYE, ER + .19)); zf = Q[..., 2] - EYE[2] - .98 + .30 * ((Q[..., 0] - EYE[0]) / 1.7) ** 2; d = d + .10 * np.exp(-(zf / .10) ** 2) * np.exp(-(np.maximum(np.abs(Q[..., 0] - EYE[0]) - 1.4, 0) / .3) ** 2) * (Q[..., 1] > 6.4)
-    ear = ell(Q, (7.2, -.8, -.4), (.75, 1.55, 2.7)); ear = ss_(ear, ell(Q, (7.95, -.4, .1), (.55, .85, 1.6)), .35); d = su(d, ear, .5)
-    return (d / 100).astype(F)
-def neck_sdf(P):
-    d = cone(P, (0, -.020, 1.44), (0, -.010, 1.60), .0465, .0415); Q = m(P); d = su(d, cone(Q, (.016, .030, 1.445), (.044, .000, 1.60), .008, .011), .018); return d
-hn = lambda P: su(head_sdf(P), neck_sdf(P), .016)
-v, f, n = surf(hn, (-.095, -.115, 1.525), (.095, .135, 1.80), .0017)
-H = toH(v); Q = m(H); x = Q[:, 0]; w = 2.62; s = np.clip(x / w, 0, 1); yl = 8.12 - 1.50 * s ** 2; zl = -4.98 + .66 * s ** 2.2
-upd = np.sqrt((x - np.minimum(x, w)) ** 2 + (H[:, 1] - yl) ** 2 + ((H[:, 2] - zl - .28 + .10 * np.exp(-(x / .35) ** 2)) / .95) ** 2) - (.50 * (1 - s ** 2.4) + .05); lod = np.sqrt((x - np.minimum(x, w)) ** 2 + (H[:, 1] - yl) ** 2 + (H[:, 2] - zl + .38) ** 2) - (.58 * (1 - s ** 2.2) + .04)
-lip = 1 - st(-.04, .10, np.minimum(upd, lod)); lip *= H[:, 1] > 6
-lo_ = lid_open(Q); line = np.exp(-(np.clip(-lo_, 0, 9) / .10) ** 2) * (Q[:, 1] > 6.2) * (np.abs(Q[:, 0] - EYE[0]) < 2.1) * (np.abs(H[:, 2] - EYE[2]) < 1.2) * np.where(H[:, 2] > EYE[2] - .1, 1., .35)
-blush = np.exp(-(((Q[:, 0] - 4.1) / 1.6) ** 2 + ((H[:, 2] + 2.2) / 1.3) ** 2)) * (H[:, 1] > 3) + .7 * np.exp(-((H[:, 1] - 9.8) ** 2 + H[:, 0] ** 2 + (H[:, 2] + 1.9) ** 2) / .9); shade = np.exp(-(((Q[:, 0] - 3.1) / 1.7) ** 2 + ((H[:, 2] - 1.35) / .70) ** 2)) * (H[:, 1] > 5)
-def scalp(H):
-    """> 0 where hair grows: forehead line, temples, over the ears, nape."""
-    a = np.abs(H[..., 0]); front = 6.35 - .055 * a ** 2 + .35 * np.exp(-(a / .8) ** 2); return np.where(H[..., 1] > 1.6, H[..., 2] - front + .0 * a - np.clip((H[..., 1] - 1.6), 0, 9) * 0, H[..., 2] - np.interp(H[..., 1], [-9, -5, -2.2, -.2, 1.6], [-6.2, -5.4, -1.0, 2.3, 4.6]))
-cap = st(-.3, .5, scalp(H)); put('head', v, f, n, lip=lip, line=line, blush=blush, shade=shade, cap=cap)
+from geo_head import HC, toH, m, hn, neck_sdf, scalp, EYE, ER, paint, brows_lashes
+v, f, n = surf(hn, (-.090, -.110, 1.525), (.090, .135, 1.80), .00115); lip, line, blush, shade = paint(v); t_ = np.clip((v[:, 2] - 1.5425) / .0175, -1, 1) * (v[:, 2] < 1.562) * (np.abs(v[:, 0]) < .06); v = v + n * (t_ * .0005 * (v[:, 2] < 1.5425))[:, None]; put('head', v, f, n, lip=lip, line=line, blush=blush, shade=shade, cap=st(-.3, .5, scalp(toH(v))))
 
 # =====================================================================  SKIN of trunk, neck and arms
 def trunk_sdf(P):
@@ -109,7 +69,7 @@ def arm_sdf(P):
     d = su(d, cone(Q, ELB, ELB + ARM * .09, .0335, .0345), .015); d = su(d, cone(Q, ELB + ARM * .07, WRI, .0345, .0215), .02); d = su(d, sph(Q, ELB + (-.004, -.020, 0), .016), .014); return d
 sk = lambda P: su(su(trunk_sdf(P), arm_sdf(P), .022), neck_sdf(P), .024)
 hand_cut = lambda P: ((m(P) - F(WRI + ARM * .004)) @ F(ARM))
-v, f, n = surf(lambda P: np.maximum(sk(P), hand_cut(P)), (-.52, -.16, .95), (.52, .16, 1.560), .0046); put('skin', v, f, n)
+v, f, n = surf(lambda P: np.maximum(sk(P), hand_cut(P)), (-.52, -.16, .95), (.52, .16, 1.560), .0052); v = v - n * (np.clip((v[:, 2] - 1.5425) / .0175, 0, 1) * .0012)[:, None]; put('skin', v, f, n)
 
 # =====================================================================  RIBBED TOP: a skin four millimetres off the body, cut by a neckline
 def neckline(P):
@@ -118,7 +78,7 @@ def top_sdf(P):
     hug = .0045 + .0035 * np.exp(-((P[..., 2] - 1.285) / .03) ** 2); d = trunk_sdf(P) - hug; d = d - .0018 * np.maximum(noi(P, (9, 9, 26), 2.), -1) * st(1.27, 1.19, P[..., 2])
     c = np.maximum(P[..., 2] - neckline(P), 1.178 + .004 * np.sin(P[..., 0] * 21) - P[..., 2]); d = ln(np.stack([np.maximum(d + .004, 0), np.maximum(c + .004, 0)], -1)) + np.minimum(np.maximum(d + .004, c + .004), 0) - .004       # rounded hem
     arm = ln((m(P) - F(SHO + (.016, 0, -.030))) * F((1, .80, .80))) - .052; return np.maximum(d, -arm)
-v, f, n = surf(top_sdf, (-.17, -.15, 1.165), (.17, .165, 1.43), .0028); ang = np.arctan2(v[:, 0], v[:, 1] - 0.); put('top', v, f, n, ang=ang)
+v, f, n = surf(top_sdf, (-.17, -.15, 1.165), (.17, .165, 1.43), .0034); ang = np.arctan2(v[:, 0], v[:, 1] - 0.); put('top', v, f, n, ang=ang)
 STR = []                                                                                                                       # spaghetti straps follow the skin over the shoulder
 for sx in (-1, 1):
     a = np.linspace(0, 1, 40); y = .088 - .195 * a; p = np.stack([sx * (.082 + .014 * np.sin(np.pi * a)), y, 1.55 + 0 * a], 1)
@@ -145,7 +105,7 @@ def pants_sdf(P):
     d = np.minimum(d, column(P, np.array([1.030, 1.074]), [.1635, .1555], [.111, .1045], [0, 0], [-.004, 0], 2.3) - .003)                                                               # waistband
     for a_ in (.38, 1.25, 2.55): c = np.array([.166 * np.sin(a_), .1125 * np.cos(a_), 1.050]); t_ = np.array([np.cos(a_), -np.sin(a_), 0]); nn = np.array([np.sin(a_), np.cos(a_), 0]); d = np.minimum(d, rbox(Q, c, (.006, .027, .0045), .002, np.stack([t_, (0, 0, 1), nn])))
     d = np.maximum(d, z - 1.0745); inner = column(Q, zl, [.100, .106, .110, .108, .10, .09, .09, .08, .06], [.106, .114, .118, .114, .10, .1, .1, .09, .07], [.112, .114, .116, .114, .110, .106, .101, .094, .088], 0 * zl, 2.2); d = np.maximum(d, -np.maximum(inner, z - .34)); d = np.maximum(d, -np.maximum(trunk_sdf(P) - .0015, 1.045 - z)); return d
-v, f, n = surf(pants_sdf, (-.26, -.17, .105), (.26, .17, 1.085), .0050); Q = m(v); put('pants', v, f, n)
+v, f, n = surf(pants_sdf, (-.26, -.17, .105), (.26, .17, 1.085), .0058); Q = m(v); put('pants', v, f, n)
 R['snaps'] = np.array([[sx * .240, .008 + sy * .055, .757] for sx in (-1, 1) for sy in (-1, 1)] + [[0, .116, 1.050]])
 
 # =====================================================================  INLINE SKATE (right foot, centre line x = 0, ankle joint at y = 0)
@@ -185,30 +145,23 @@ def dist(p): return map_coordinates(VH, ((p - lo) / h).T, order=1, mode='nearest
 def grad(p): a = np.stack([dist(p + e) - dist(p - e) for e in np.eye(3) * .003], -1); return a / (np.linalg.norm(a, axis=1, keepdims=True) + 1e-9)
 N = 5200; u = g.normal(size=(N * 5, 3)); u /= np.linalg.norm(u, axis=1, keepdims=True); p = np.array([0, -1.0, 2.2]) / 100 + HC + u * .115
 for _ in range(30): p -= grad(p) * dist(p)[:, None] * .8
-p = p[(scalp(toH(p)) > g.uniform(-.1, .5, len(p))) & (np.abs(dist(p)) < .001)][:N]; N = len(p); side = np.sign(p[:, 0] - .004 * np.sin(toH(p)[:, 1])); side[side == 0] = 1; lift = g.uniform(.0015, .0115, N) ** 1.0; back = g.random(N); S = 30; STEP = .0205; W = [p.copy()]; vel = np.zeros((N, 3)); clump = g.integers(0, 260, N); cj = g.normal(size=(260, 3)); L = g.normal(1.0, .05, N) * np.where(toH(p)[:, 2] < 0, .93, 1.0)
+p = p[(scalp(toH(p)) > g.uniform(-.1, .5, len(p))) & (np.abs(dist(p)) < .001)][:N]; N = len(p); front = (toH(p)[:, 1] > 1.2) & (g.random(N) < .46); side = np.sign(p[:, 0] - .004 * np.sin(toH(p)[:, 1])); side[side == 0] = 1; lift = g.uniform(.0015, .0115, N) ** 1.0; back = g.random(N); S = 30; STEP = .0205; W = [p.copy()]; vel = np.zeros((N, 3)); clump = g.integers(0, 260, N); cj = g.normal(size=(260, 3)); L = g.normal(1.0, .05, N) * np.where(toH(p)[:, 2] < 0, .93, 1.0)
 nrm = grad(p); vel = nrm * .5 + np.stack([side * .9, -.45 + 0 * side, .0 * side], 1)
 for k in range(1, S):
     H = toH(p); near = np.exp(-np.maximum(dist(p) - .010, 0) / .012); down = np.stack([side * np.interp(H[:, 2], [2, 9], [.0, .85]), np.interp(H[:, 2], [-6, 0, 8], [-.05, -.30, -.62]) * np.where(H[:, 1] > -7, 1, .0), -np.ones(N)], 1); vel = vel * .45 + down * .75; vel += (cj[clump] * .06 + g.normal(size=(N, 3)) * .018) * (k > 6)[None] if False else (cj[clump] * .055 + g.normal(size=(N, 3)) * .016) * float(k > 6)
     vel /= np.linalg.norm(vel, axis=1, keepdims=True); p = p + vel * (STEP * L)[:, None]
     for _ in range(3):
         d = dist(p); q = np.maximum(lift * min(1, k / 3) + .002 - d, 0); p = p + grad(p) * q[:, None]
-        bk = -.128 - .02 * back - p[:, 1]; t_ = (p[:, 2] < 1.50) & (np.abs(p[:, 0]) < .17); p[:, 1] = np.where(t_, np.minimum(p[:, 1], -.112 - .035 * back), p[:, 1]) if k > 10 else p[:, 1]
-    p[:, 0] = np.where(p[:, 2] < 1.56, p[:, 0] * .985, p[:, 0]); W.append(p.copy())
+        t_ = (p[:, 2] < 1.50) & (np.abs(p[:, 0]) < .17) & ~front; p[:, 1] = np.where(t_, np.minimum(p[:, 1], -.112 - .035 * back), p[:, 1]) if k > 10 else p[:, 1]
+    p[:, 0] = np.where((p[:, 2] < 1.56) & ~front, p[:, 0] * .985, p[:, 0])
+    if k > 7:                                                                 # locks that fall forward over the shoulders and lie on the top
+        q = p[front]; sx = np.sign(q[:, 0]); low = q[:, 2] < 1.60; q[:, 1] += np.where(low & (q[:, 2] > 1.42), .0062, 0.); q[:, 0] += np.where(low, (sx * (.070 + .030 * back[front]) - q[:, 0]) * .16, 0.)
+        for _ in range(4): d = np.minimum(sk(q.astype(F)[None])[0], top_sdf(q.astype(F)[None])[0]) - (.004 + .010 * lift[front] / .0115); g_ = np.stack([sk((q + e).astype(F)[None])[0] - sk((q - e).astype(F)[None])[0] for e in np.eye(3) * .004], -1); g_ /= np.linalg.norm(g_, axis=1, keepdims=True) + 1e-9; q = q - g_ * np.minimum(d, 0)[:, None]
+        p[front] = q
+    W.append(p.copy())
 W = np.stack(W, 1)
 for _ in range(3): W[:, 2:-1] = .25 * W[:, 1:-2] + .5 * W[:, 2:-1] + .25 * W[:, 3:]
-R['hair'] = W.astype(F); R['hair_c'] = clump.astype(F); print('hair', W.shape, 'lowest', W[..., 2].min(), f'{time.time() - T0:.0f}s')
-# brows and lashes
-B = []
-for sx in (-1, 1):
-    for _ in range(230):
-        a = g.random() ** .9; x = 1.30 + 3.75 * a; z = 2.42 + .90 * np.sin(a * 2.2) - .35 * a + g.normal(0, .16 * (1 - .55 * a)); th = np.interp(a, [0, .3, 1], [1.2, .45, -.15]) + g.normal(0, .12); l = .75 * (1 - .4 * a); q = np.array([[x + np.cos(th) * l * s_, 9.0, z + np.sin(th) * l * s_] for s_ in (0, .5, 1)])
-        P3 = q / 100 + HC; P3[:, 1] = HC[1] + .10
-        for _k in range(25): P3[:, 1] -= np.clip(hn(P3.astype(F)[None])[0] - np.array([.0002, .0011, .0012]), -.003, .02) * .8
-        P3[:, 0] *= sx; B.append(P3)
-R['brow'] = np.array(B); B = []
-for sx in (-1, 1):
-    for _ in range(74):
-        a = g.uniform(-.93, .97); up = 1 if g.random() < .72 else -1; zz = EYE[2] + .20 * a + (up * (.52 if up > 0 else .34)) * np.sqrt(1 - a * a) ** (.9 if up > 0 else 1); xx = EYE[0] + 1.72 * a; yy = EYE[1] + np.sqrt(max(.05, (ER + .12) ** 2 - (xx - EYE[0]) ** 2 - (zz - EYE[2]) ** 2)); l = (.80 if up > 0 else .30) * (.75 + .35 * max(a, 0)); o = np.array([.35 * a, .8, .0]); q = [np.array([xx, yy, zz]) + o * l * s_ + np.array([.15 * a, 0, up * .75]) * l * s_ ** 1.7 for s_ in (0, .4, .7, 1)]; q = np.array(q) / 100 + HC; q[:, 0] *= sx; B.append(q)
-R['lash'] = np.array(B); R['eye'] = np.array([[sx * EYE[0] / 100, EYE[1] / 100 + HC[1], EYE[2] / 100 + HC[2]] for sx in (-1, 1)]); R['eye_r'] = ER / 100; R['HC'] = HC
+R['hair'] = W.astype(F); R['hair_front'] = front.astype(F); R['hair_c'] = clump.astype(F); print('hair', W.shape, 'lowest', W[..., 2].min(), f'{time.time() - T0:.0f}s')
+R['brow'], R['lash'] = brows_lashes(g); R['eye'] = np.array([[sx * EYE[0] / 100, EYE[1] / 100 + HC[1], EYE[2] / 100 + HC[2]] for sx in (-1, 1)]); R['eye_r'] = ER / 100; R['HC'] = HC
 for k, q in J.items(): R['J_' + k] = np.array(q, float)
 np.savez(OUT, **R); print('saved', OUT, f'{time.time() - T0:.0f}s')

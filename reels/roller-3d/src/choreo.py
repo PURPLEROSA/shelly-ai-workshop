@@ -49,7 +49,7 @@ def poses(t):
     TUCK = P(px=0, py=-.06, pz=-.12, pp=rad(20), pr=0, sp=rad(24), tw=rad(6), nk=rad(-22), fRx=.13, fLx=-.13, fRy=.10, fLy=-.05, fRz=.46, fLz=.40, fRw=rad(-8), fLw=rad(10), fRp=rad(8), fLp=rad(-10), hRx=.30, hRy=.30, hRz=-.04, hLx=.42, hLy=-.04, hLz=.06)
     LAND = P(pz=-.30, py=-.08, pp=rad(24), sp=rad(26), nk=rad(-24), **both(.14, .06, 0, rad(4)), **arms(.34, .22, -.16)); c = math.sin(2 * math.pi * (t - 12.0) / .8); SLAL = P(px=.13 * c, py=-.03, pz=-.17, pr=rad(-14) * c, sr=rad(9) * c, tw=rad(16) * c, pp=rad(14), sp=rad(14), fRx=.05 - .20 * c * .6, fLx=-.05 - .20 * c * .6, fRy=.14 * c, fLy=-.14 * c, fRz=0, fLz=0, fRw=rad(-12) * c, fLw=rad(-12) * c, fRp=0, fLp=0, hRx=.36, hRy=.10 + .1 * c, hRz=-.12 + .12 * c, hLx=.36, hLy=.10 - .1 * c, hLz=-.12 - .12 * c)
     GLIDE = P(px=0, py=-.02, pz=-.10, pp=rad(8), pr=0, py_=0, sp=rad(8), sr=0, tw=0, **both(.10, .0, 0, rad(3)), hLx=.22, hLy=.10, hLz=-.34); GLIDE.update(fLy=.10, fRy=-.08)
-    SWIPE = P(hLx=.34, hLy=.30, hLz=-.30, tw=rad(16), sp=rad(16), nk=rad(-14)); CATCH = P(hRx=.33, hRy=.20, hRz=.08, tw=rad(-14), nk=rad(8), hy=rad(-26)); HOLD = P(hRx=-.02, hRy=.30, hRz=-.13, hLx=.00, hLy=.27, hLz=-.12, nk=rad(-12), hy=rad(-4), tw=rad(-4), sp=rad(5)); DRINK = P(hRx=-.075, hRy=.165, hRz=.155, hLx=.20, hLy=.05, hLz=-.40, nk=rad(15), hy=rad(-5), sp=rad(-3), tw=0)
+    SWIPE = P(hLx=.34, hLy=.30, hLz=-.30, tw=rad(16), sp=rad(16), nk=rad(-14)); CATCH = P(hRx=.33, hRy=.20, hRz=.08, tw=rad(-14), nk=rad(8), hy=rad(-26)); HOLD = P(hRx=-.02, hRy=.24, hRz=.05, hLx=-.185 + .34 * float(ss(16.86, 16.99, t)), hLy=.235 - .04 * float(ss(16.86, 16.99, t)), hLz=.115 - .20 * float(ss(16.86, 16.99, t)), nk=rad(-7), hy=rad(-5), tw=rad(-4), sp=rad(5)); DRINK = P(hRx=-.075, hRy=.165, hRz=.155, hLx=.20, hLy=.05, hLz=-.40, nk=rad(15), hy=rad(-5), sp=rad(-3), tw=0)
     CHEER = P(hRx=.20, hRy=.18, hRz=.30, hLx=.30, hLy=.10, hLz=-.28, nk=rad(-4), hy=0)
     DUCK = P(px=.02, py=-.16, pz=-.575, pp=rad(20), pr=0, py_=0, sp=rad(34), sr=0, tw=0, nk=rad(-34), fLx=-.045, fLy=.02, fLz=0, fLw=0, fLp=0, fRx=.10, fRy=.70, fRz=.17, fRw=0, fRp=rad(12), hRx=.16, hRy=.40, hRz=-.12, hLx=.24, hLy=.36, hLz=-.10)
     CHASE = P(pp=rad(20), sp=rad(28), nk=rad(-26), hRx=.12, hRy=.42, hRz=-.10, hLx=.14, hLy=.40, hLz=-.12); br = .010 * math.sin(5.2 * t) + .006 * math.sin(11 * t)
@@ -74,6 +74,7 @@ def ik(p, q, l1, l2, pole):
     if r > m: d = d * m / r; q = p + d; r = m
     a = (l1 * l1 - l2 * l2 + r * r) / (2 * r); h = math.sqrt(max(l1 * l1 - a * a, 0)); u = d / r; n = unit(pole - u * (u @ pole)); return p + u * a + n * h, q
 def T4(R, p, o): M = np.eye(4); M[:3, :3] = R; M[:3, 3] = p - R @ o; return M
+CANL = V(-.046, -.004, -.080); HB = np.stack([[math.cos(rad(35)), 0, math.sin(rad(35))], [0, 1, 0], [-math.sin(rad(35)), 0, math.cos(rad(35))]]).T       # can in the right palm; the hand's own axes in the rest pose
 def solve(t, J, wind=None):
     """All bones at time t as rest-to-pose matrices in the world. J: rest joints."""
     d = poses(t); R0, h = root(t); yaw = math.atan2(-h[0], h[1]) + spin(t); W = Rz(yaw); S = lambda v: R0 + W @ np.asarray(v, float); D = {}
@@ -90,15 +91,17 @@ def solve(t, J, wind=None):
     tr = None
     if t > T_GRAB - .4: c, ch = CR(t), cr_heading(t); tr = c, ch
     for k, s in (('R', 1), ('L', -1)):
-        S0 = j(D['chest'], 'uarm' + k); tg = S0 + Rc @ V(s * d[f'h{k}x'], d[f'h{k}y'], d[f'h{k}z']); e = d[f'e{k}']; hf = None
+        S0 = j(D['chest'], 'uarm' + k); Rg = None; tg = S0 + Rc @ V(s * d[f'h{k}x'], d[f'h{k}y'], d[f'h{k}z']); e = d[f'e{k}']; hf = None
         if tr is not None and e > 0: c, ch = tr; lat = V(ch[1], -ch[0], 0); g = V(c[0], c[1], 0) - V(ch[0], ch[1], 0) * 2.33 + lat * s * .27 + V(0, 0, 1.055); tg = tg * (1 - e) + g * e
+        gr = float(bump(t, 15.95, 16.22, 20.15, 20.36)) if k == 'R' else 0.
+        if gr > 0:                                                                # the can decides: where it is, how it tilts, and so where the hand must be
+            wh, wd = float(bump(t, 16.36, 16.62, 17.05, 17.30)), float(bump(t, 17.08, 17.42, 18.02, 18.34)); mouth = Rh @ (V(0, .012, 1.656) + V(0, .098, -.0535) - J['head']) + D['head'][:3, :3] @ J['head'] + D['head'][:3, 3]; ax = unit(Rc @ unit(V(.06, -.06, 1)) * (1 - wd) + Rh @ unit(V(.10, -.86, .50)) * wd); r_ = Rc @ rot((0, 0, 1), rad(-28) * wh) @ V(1, 0, 0); r_ = unit(r_ - ax * (r_ @ ax)); Rq = np.stack([r_, ax, np.cross(r_, ax)], 1); c0 = tg + Rc @ V(-.02, .06, 0); cp = c0 * (1 - wh - wd) + (S0 + Rc @ V(-.105, .29, .105)) * wh + (mouth - ax * .060 + Rh @ V(0, .004, -.004)) * wd; tg = tg * (1 - gr) + (cp - Rq @ CANL) * gr
         lift = float(ss(.02, .40, (tg - S0) @ Rc[:, 2])); Rcl = Rc @ Ry(-s * rad(24) * lift); D['cla' + k] = T4(Rcl, j(D['chest'], 'cla' + k), J['cla' + k]); S1 = j(D['cla' + k], 'uarm' + k); pole = Rc @ (V(s * .75, -.55, -.60) * (1 - lift) + V(s * .9, -.25, -.1) * lift); E, Q = ik(S1, tg, A1, A2, pole); a0 = unit(J['farm' + k] - J['uarm' + k]); f0 = V(0, -1, 0)
         for n, p, q, o0 in (('uarm', S1, E, 'uarm'), ('farm', E, Q, 'farm')): D[n + k] = T4(basis(q - p, pole) @ basis(a0, f0).T, p, J[o0 + k])
         # palm: hangs with the forearm; on the car it lies on the lid; round the can it closes sideways
         fd = unit(Q - E); Rg = D['farm' + k][:3, :3]
         if e > 0: ch = tr[1]; up = V(0, 0, 1); tgt = basis(unit(V(ch[0], ch[1], -.42)), up) @ basis(a0, V(s * math.cos(rad(35)), 0, math.sin(rad(35)))).T; Rg = slerp(Rg, tgt, float(ss(.2, .9, e)))
-        gr = float(bump(t, 15.95, 16.25, 20.15, 20.4)) if k == 'R' else 0.
-        if gr > 0: side_ = Rc @ V(1., .25, 0); tgt = basis(unit(fd * .55 + Rc @ V(-.55, .35, .15)), side_) @ basis(a0, V(s * math.cos(rad(35)), 0, math.sin(rad(35)))).T; Rg = slerp(Rg, tgt, gr * .85)
+        if gr > 0: Rg = slerp(Rg, Rq @ HB.T, gr)
         D['hand' + k] = T4(Rg, Q, J['hand' + k])
     return D, R0, yaw, d
 def quat(R):
@@ -121,7 +124,7 @@ def roll_at(t):
         if a <= t <= b: return x + (y - x) * float(ss(a, b, t))
     return 0.
 def camera(t, chest, face):
-    P = CP(t); u = float(bump(t, 15.7, 16.3, 18, 18.5)); tg = chest * (1 - u) + face * u; w = float(ss(26, 28.6, t)); d = np.linalg.norm(tg - P); tg = tg + V(-.40 * d * w, 0, .16 * d * w); v = tg - P; vh = V(v[0], v[1], 0); L = np.linalg.norm(vh); hd = vh / L if L > 1e-4 else V(0, 1, 0); w = 1 - float(ss(1.5, 2.7, t)); a = rad(-220 + 220 * float(ss(0, 2.6, t)))
+    P = CP(t); u = float(bump(t, 15.7, 16.3, 18, 18.5)); tg = chest * (1 - u) + face * u - V(0, 0, .062) * float(bump(t, 16.35, 16.6, 17.05, 17.25)); w = float(ss(26, 28.6, t)); d = np.linalg.norm(tg - P); tg = tg + V(-.40 * d * w, 0, .16 * d * w); v = tg - P; vh = V(v[0], v[1], 0); L = np.linalg.norm(vh); hd = vh / L if L > 1e-4 else V(0, 1, 0); w = 1 - float(ss(1.5, 2.7, t)); a = rad(-220 + 220 * float(ss(0, 2.6, t)))
     if w > 1e-4: hd = unit(hd * (1 - w) + V(math.sin(a), math.cos(a), 0) * w)
     p = math.atan2(v[2], max(L, 1e-4)); D = hd * math.cos(p) + V(0, 0, math.sin(p)); up = -hd * math.sin(p) + V(0, 0, math.cos(p)); up = rot(D, rad(roll_at(t))) @ up; return P, np.stack([np.cross(D, up), up, -D], 1)
 
@@ -162,11 +165,10 @@ def sun_dir(t): a = [np.interp(t, [k[0] for k in SUNK], [k[i] for k in SUNK]) fo
 def bake(J, sub=.15, n=NF, hair=True):
     """Every track at three shutter moments (open, middle, close)."""
     U = (-sub, 0, sub); names = [k for k in J if not k.startswith(('h0', 'h1', 'h2', 'wh'))]; out = {k: np.empty((n, 3, 4, 4)) for k in J}; cam = np.empty((n, 3, 3)); cr = np.empty((n, 3, 3, 3)); T = dict(root=np.empty((n, 3)), yaw=np.empty(n), can=np.empty((n, 3, 4, 4)), foc=np.empty(n), ev=np.empty(n), sun=np.empty((n, 3)), lens=np.empty(n), speed=np.empty(n))
-    HC = V(0, .012, 1.672); dist = 0.; pr = None
+    HC = V(0, .012, 1.656); dist = 0.; pr = None
     from collections import defaultdict
-    canr = V(-.030, .012, -.078)                                               # can in the right palm: hand-local
-    a35 = rad(35); HB = np.stack([[math.cos(a35), 0, math.sin(a35)], [0, 1, 0], [-math.sin(a35), 0, math.cos(a35)]]).T
-    def can_in_hand(D): M = D['handR']; o = J['handR'] + HB @ canr; Rk = M[:3, :3] @ HB @ np.stack([[1, 0, 0], [0, 0, 1], [0, 1, 0]]).T; Rk = np.stack([Rk[:, 0], np.cross(Rk[:, 2] * (1 if (M[:3, :3] @ HB)[2, 1] > -2 else 1), Rk[:, 0]), Rk[:, 2]], 1); return M[:3, :3] @ o + M[:3, 3], Rk
+    def can_in_hand(D):
+        M = D['handR']; R = M[:3, :3] @ HB; r_, ax = R[:, 0], R[:, 1]; return M[:3, :3] @ (J['handR'] + HB @ CANL) + M[:3, 3], np.stack([r_, np.cross(ax, r_), ax], 1)
     Dc, *_ = solve(T_CATCH, J); pc, Rk_c = can_in_hand(Dc); Dt, *_ = solve(T_TOSS, J); pt, Rk_t = can_in_hand(Dt); vt = np.append((SP(T_TOSS + .05) - SP(T_TOSS - .05)) * 10, 0); vtoss = V(vt[0] * .5 + 3, vt[1] * .5, 4.2); p0 = V(48.20, pc[1], 2.16)
     for i in range(n):
         for m, u in enumerate(U):
@@ -175,11 +177,11 @@ def bake(J, sub=.15, n=NF, hair=True):
             chest = R0 + V(0, 0, 1.20 + d['pz'] * .9); H = D['head']; face = H[:3, :3] @ (HC + V(0, .05, -.01)) + H[:3, 3]; P, C = camera(t, chest, face); cam[i, m], cr[i, m] = P, C
             M = np.eye(4)
             if t < T_CATCH - .42: M[:3, 3] = p0
-            elif t < T_CATCH: s = (t - T_CATCH + .42) / .42; M[:3, :3] = rot((1, .4, .2), 5.4 * (1 - s)) @ Rk_c if s > .02 else np.eye(3); M[:3, 3] = V(p0[0] + (pc[0] - p0[0]) * s, pc[1] + (SP(t)[1] - SP(T_CATCH)[1]) * s * 0, p0[2] + (pc[2] - p0[2]) * s * s)
+            elif t < T_CATCH: s = (t - T_CATCH + .42) / .42; M[:3, :3] = rot((1, .4, .2), 4.2 * (1 - s)) @ Rk_c if s > .02 else np.eye(3); M[:3, 3] = V(p0[0] + (pc[0] - p0[0]) * s, pc[1] + (SP(t)[1] - SP(T_CATCH)[1]) * s * 0, p0[2] + (pc[2] - p0[2]) * s * s)
             elif t < T_TOSS: M[:3, 3], M[:3, :3] = can_in_hand(D)
             else: tau = t - T_TOSS; tf = (vtoss[2] + math.sqrt(vtoss[2] ** 2 + 19.6 * (pt[2] - .035))) / 9.8; c = min(tau, tf); M[:3, :3] = rot((1, .5, .1), 9 * c) @ Rk_t; M[:3, 3] = pt + vtoss * c + V(0, 0, -4.9 * c * c)
             T['can'][i, m] = M
-            if m == 1: T['root'][i], T['yaw'][i] = R0, yaw; f = face if 15.8 < t < 18.4 else chest; T['foc'][i] = np.linalg.norm(f - P); T['ev'][i] = np.interp(t, [k[0] for k in EVK], [k[1] for k in EVK]); T['sun'][i] = sun_dir(t); T['lens'][i] = 24 - 7.5 * float(ss(.6, 2.6, t)); v = (root(t + .02)[0] - root(t - .02)[0]) / .04; T['speed'][i] = np.linalg.norm(v)
+            if m == 1: T['root'][i], T['yaw'][i] = R0, yaw; f = face if 15.8 < t < 18.4 else chest; T['foc'][i] = np.linalg.norm(f - P); T['ev'][i] = np.interp(t, [k[0] for k in EVK], [k[1] for k in EVK]); T['sun'][i] = sun_dir(t); T['lens'][i] = 24 - 6.5 * float(ss(.6, 2.6, t)) + 21 * float(bump(t, 16.28, 16.58, 17.02, 17.22)) + 15 * float(bump(t, 17.55, 17.78, 18.05, 18.28)); v = (root(t + .02)[0] - root(t - .02)[0]) / .04; T['speed'][i] = np.linalg.norm(v)
         dist += T['speed'][i] / FPS
         for k in 'RL':                                                          # wheels turn with the ground they cover
             for q in range(4): n_ = f'wh{q}{k}'; a = -dist / .038; A = np.eye(4); A[:3, :3] = Rx(a % (2 * math.pi)); o = J[n_]; A[:3, 3] = o - A[:3, :3] @ o; out[n_][i] = out['foot' + k][i] @ A
@@ -196,9 +198,9 @@ def chains(out, J, T, n, NH=7, sub=8):
         Vv += dt * V(0, 0, -9.8); rel = air[None, None] + tur[:, None] * min(sp, 9) * .10 - (Vv - wind[None, None] * 1.); Vv += dt * 3.4 * np.linspace(.6, 1.15, NH)[None, :, None] * (air[None, None] * 1. + tur[:, None] * min(sp, 9) * .09 - (Vv - wind) * .9) ; Y = X + dt * Vv
         Y[:, 0] = rt[:, 0]
         for _ in range(3):
-            for k in range(1, NH): d = Y[:, k] - Y[:, k - 1]; l = np.linalg.norm(d, axis=1, keepdims=True) + 1e-9; Y[:, k] = Y[:, k - 1] + d / l * L[:, k - 1:k]
+            for k in range(1, NH): d = Y[:, k] - Y[:, k - 1]; l = np.linalg.norm(d, axis=1, keepdims=True) + 1e-9; d = d / l; pr = d if k == 1 else unit(Y[:, k - 1] - Y[:, k - 2]); d = unit(d + pr * .35); d[:, 2] = np.minimum(d[:, 2], .12 - .05 * k); d = unit(d); Y[:, k] = Y[:, k - 1] + d * L[:, k - 1:k]          # hair bends gently and never stands on end
             s0 = rt[:, 1] - rt[:, 0]; e = Y[:, 1] - Y[:, 0]; Y[:, 1] = Y[:, 0] + unit(unit(e) * .55 + unit(s0) * .45) * L[:, :1]                       # strands leave the skull downwards
-            Ri = Q[:3, :3]; q = np.einsum('ij,ckj->cki', Ri.T, Y - Q[:3, 3]); z = q[..., 2]; lim = np.where((z < 1.49) & (z > .95) & (np.abs(q[..., 0]) < .20), -.120 - .02 * (z < 1.40), 9); q[..., 1] = np.minimum(q[..., 1], np.where(lim < 9, lim, q[..., 1])); hh = q - V(0, -.01, 1.66); Y = np.einsum('ij,ckj->cki', Ri, q) + Q[:3, 3]; hc = M[:3, :3] @ V(0, -.005, 1.69) + M[:3, 3]; dd = Y - hc; l = np.linalg.norm(dd, axis=2, keepdims=True); Y = np.where((l < .118) & (np.arange(NH)[None, :, None] > 0), hc + dd / l * .118, Y)
+            Ri = Q[:3, :3]; q = np.einsum('ij,ckj->cki', Ri.T, Y - Q[:3, 3]); z = q[..., 2]; lim = np.where((z < 1.49) & (z > .95) & (np.abs(q[..., 0]) < .20), -.120 - .02 * (z < 1.40), 9); q[..., 1] = np.minimum(q[..., 1], np.where(lim < 9, lim, q[..., 1])); hh = q - V(0, -.01, 1.644); Y = np.einsum('ij,ckj->cki', Ri, q) + Q[:3, 3]; hc = M[:3, :3] @ V(0, -.005, 1.674) + M[:3, 3]; dd = Y - hc; l = np.linalg.norm(dd, axis=2, keepdims=True); Y = np.where((l < .118) & (np.arange(NH)[None, :, None] > 0), hc + dd / l * .118, Y)
         Vv = (Y - X) / dt * .996; m = np.linalg.norm(Vv, axis=2, keepdims=True); Vv = Vv / m.clip(1e-9) * np.minimum(m, 24); X = Y
         if w >= 40 * sub and (w - 40 * sub) % sub == 0: tr[a] = X
     for c in range(3):

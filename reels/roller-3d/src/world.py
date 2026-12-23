@@ -10,9 +10,17 @@ def stucco(name, col, dirt=.5):
 TINT = dict(cream=(.66, .57, .43), white=(.74, .71, .65), coral=(.70, .30, .22), mint=(.38, .58, .50), sky=(.32, .50, .64), pink=(.72, .38, .42), sun=(.74, .52, .20), grey=(.46, .45, .43), brick=(.34, .14, .09), lilac=(.48, .38, .60))
 def getm(n):
     if n in TINT: return stucco(n, TINT[n])
-    d = dict(trimw=lambda: P('trimw', (.72, .70, .66), .6, var=.08), concrete=lambda: P('concrete', (.40, .38, .35), .85, var=.2), roof=lambda: P('roof', (.22, .21, .20), .9, var=.3), win=lambda: HW.glass_mat('winglass', (.018, .026, .032), .9, fh=3.4, z0=4.2, bay=1.5, room=4.6, share=.10, day=.10), shop=lambda: HW.glass_mat('shopglass', (.012, .014, .016), 1.6, fh=4.0, z0=.1, bay=2.2, room=5.6, share=.75, day=.12), metal=lambda: P('metalg', (.42, .43, .44), .38, .85, var=.1), dark=lambda: P('darkm', (.025, .025, .028), .5), wood=lambda: P('woodm', (.26, .165, .095), .7, var=.35), steel=lambda: P('steelw', (.60, .61, .62), .32, .9), red=lambda: P('redp', (.50, .025, .03), .45, var=.15), teal=lambda: P('tealp', (.04, .32, .32), .5, var=.15), pink=lambda: P('pinkp', (.74, .12, .30), .7, var=.1), yellow=lambda: P('yelp', (.74, .46, .03), .5, var=.1), blue=lambda: P('bluep', (.03, .13, .38), .5, var=.15), green=lambda: P('greenp', (.05, .22, .11), .5, var=.2), white=lambda: P('whitep', (.80, .79, .76), .5, var=.05), tile=lambda: P('tilew', (.76, .76, .73), .25), rubber=lambda: P('rubber', (.018, .018, .019), .8), glassd=lambda: clear(), lampw=lambda: emit('lampw', (1., .80, .52), 5.), tubew=lambda: emit('tubew', (.92, 1., .95), 14.), tubep=lambda: emit('tubep', (.72, .22, 1.), 16.), paper=lambda: P('paper', (.78, .74, .66), .8), card=lambda: P('card', (.42, .29, .17), .85, var=.15))
+    d = dict(trimw=lambda: P('trimw', (.72, .70, .66), .6, var=.08), concrete=lambda: P('concrete', (.40, .38, .35), .85, var=.2), roof=lambda: P('roof', (.22, .21, .20), .9, var=.3), win=lambda: panes('winglass'), shop=lambda: panes('shopglass', True), metal=lambda: P('metalg', (.42, .43, .44), .38, .85, var=.1), dark=lambda: P('darkm', (.025, .025, .028), .5), wood=lambda: P('woodm', (.26, .165, .095), .7, var=.35), steel=lambda: P('steelw', (.60, .61, .62), .32, .9), red=lambda: P('redp', (.50, .025, .03), .45, var=.15), teal=lambda: P('tealp', (.04, .32, .32), .5, var=.15), pink=lambda: P('pinkp', (.74, .12, .30), .7, var=.1), yellow=lambda: P('yelp', (.74, .46, .03), .5, var=.1), blue=lambda: P('bluep', (.03, .13, .38), .5, var=.15), green=lambda: P('greenp', (.05, .22, .11), .5, var=.2), white=lambda: P('whitep', (.80, .79, .76), .5, var=.05), tile=lambda: P('tilew', (.76, .76, .73), .25), rubber=lambda: P('rubber', (.018, .018, .019), .8), glassd=lambda: clear(), lampw=lambda: emit('lampw', (1., .80, .52), 5.), tubew=lambda: emit('tubew', (.92, 1., .95), 14.), tubep=lambda: emit('tubep', (.72, .22, 1.), 16.), paper=lambda: P('paper', (.78, .74, .66), .8), card=lambda: P('card', (.42, .29, .17), .85, var=.15))
     if n in d: return d[n]()
     return picmat(n, .5)
+def panes(name, shop=False):
+    """Window glass that hides a cheap room: a few random numbers per pane give blinds, dim walls, lamps, or a stocked shop window."""
+    m, t = material(name)
+    if not t: return m
+    p = t.pos(); x, y, z = t.sep(p)[:]; nx, ny, _ = t.sep(t.n('ShaderNodeNewGeometry').outputs['True Normal'])[:]; u = t.add(t.mul(x, t.m('ABSOLUTE', ny)), t.mul(y, t.m('ABSOLUTE', nx))); wn = lambda a, b, c=0.: t.n('ShaderNodeTexWhiteNoise', {0: t.n('ShaderNodeCombineXYZ', {0: a, 1: b, 2: c}).outputs[0]}, noise_dimensions='3D'); fl = lambda v, k: t.m('FLOOR', t.m('DIVIDE', v, k))
+    if shop:
+        inc = t.n('ShaderNodeNewGeometry').outputs['Incoming']; ix, iy, iz = t.sep(inc)[:]; du = t.add(t.mul(ix, t.m('ABSOLUTE', ny)), t.mul(iy, t.m('ABSOLUTE', nx))); dn = t.m('MAXIMUM', t.add(t.mul(t.m('ABSOLUTE', ix), t.m('ABSOLUTE', nx)), t.mul(t.m('ABSOLUTE', iy), t.m('ABSOLUTE', ny))), .15); U = t.m('SUBTRACT', u, t.mul(t.m('DIVIDE', du, dn), 1.6)); Z = t.m('SUBTRACT', z, t.mul(t.m('DIVIDE', iz, dn), 1.6)); r = wn(fl(U, .34), fl(Z, .42)); s_ = wn(fl(U, 5.8), 3.); goods = t.mul(t.m('LESS_THAN', t.m('FRACT', t.m('DIVIDE', U, .34)), .80), t.m('LESS_THAN', t.m('FRACT', t.m('DIVIDE', Z, .42)), t.add(.45, t.mul(r.outputs[0], .45)))); c = t.mix(goods, (.34, .25, .165, 1), t.mix(t.add(.62, t.mul(r.outputs[0], .30)), r.outputs[1], (.50, .36, .23, 1))); c = t.mix(t.rng(Z, 2.35, 2.75), c, (1., .86, .62, 1)); e = t.mix(1., c, t.mix(s_.outputs[0], (1., .74, .48, 1), (.86, .92, 1., 1)), 'MULTIPLY'); t.out(t.pbr((.012, .014, .016, 1), .03, **{'Specular IOR Level': .7, 'Emission Color': e, 'Emission Strength': .55})); return m
+    r = wn(fl(u, 1.55), fl(t.m('SUBTRACT', z, 4.2), 3.4)); a, b_, c_ = t.n('ShaderNodeSeparateColor', {0: r.outputs[1]}).outputs[:]; v = t.m('FRACT', t.m('DIVIDE', t.m('SUBTRACT', z, 4.2), 3.4)); bl = t.mul(t.m('GREATER_THAN', v, t.m('SUBTRACT', 1., t.mul(t.m('POWER', a, 1.6), .72))), t.m('GREATER_THAN', b_, .3)); sl = t.mul(t.m('PINGPONG', z, .03), 9.); col = t.mix(bl, (.020, .026, .030, 1), t.mix(c_, (.42, .38, .32, 1), (.60, .58, .54, 1))); lit = t.m('GREATER_THAN', c_, .86); em = t.mix(bl, (1., .70, .40, 1), (.62, .42, .24, 1)); t.out(t.pbr(col, .05, **{'Specular IOR Level': .65, 'Emission Color': em, 'Emission Strength': t.mul(lit, .32)})); return m
 def clear():
     m, t = material('clearglass')
     if t: f = t.n('ShaderNodeFresnel', {'IOR': 1.45}).outputs[0]; t.out(t.n('ShaderNodeMixShader', {0: t.m('MINIMUM', t.add(f, .04), .9), 1: t.n('ShaderNodeBsdfTransparent', {0: (.90, .96, .94, 1)}), 2: t.n('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1, 1), 'Roughness': .01})}))
@@ -23,7 +31,9 @@ def awning_mat(name, a, b=(.80, .77, .70)):
     return m
 class Side:
     """One face of a house: u along it, v up, d outwards; hands world boxes to the soup."""
-    def __init__(s, S, f, x0, x1, y0, y1): s.S, s.f = S, f; s.L = (y1 - y0) if f in 'WE' else (x1 - x0); s.b = (x0, x1, y0, y1)
+    def __init__(s, S, f, x0, x1, y0, y1):
+        if f in 'WE': y0, y1 = y0 + .006, y1 - .006                                       # two walls must never share a plane at the corner
+        s.S, s.f = S, f; s.L = (y1 - y0) if f in 'WE' else (x1 - x0); s.b = (x0, x1, y0, y1)
     def box(s, u0, u1, v0, v1, d0, d1, m, bev=0.):
         x0, x1, y0, y1 = s.b
         if s.f == 'W': s.S.box(x0 - d1, x0 - d0, y0 + u0, y0 + u1, v0, v1, m, bev)
@@ -249,7 +259,7 @@ class World:
         for sg in (-1, 1): o = D.build(f'door{sg}', gm); bake(o, 'location', np.stack([50 + sg * (.75 + op), 0 * op + (73.98 if sg < 0 else 73.93), 0 * op], 1))
         me = letters('SUPERMARKET', 1.55, .09, s.mk('letter'), 'supersign'); obj(me, 'supersign', loc=(50.6, 74.22, 5.45), rot=(rad(90), 0, math.pi)); cw = cartmesh(); [obj(cw, 'cart', loc=(x, y, 0), rot=(0, 0, a)) for x, y, a in ((41.6, 60.75, 0), (45.6, 40.2, 3.14), (54.3, 47.2, 3.14), (54.2, 58.8, 0), (62.6, 54.2, 3.14), (47.2, 72.2, 1.2), (47.2, 72.7, 1.2), (47.2, 73.2, 1.2), (37.2, 27.8, .4))]
     def mk(s, n):
-        d = dict(white2=lambda: stucco('mk', (.74, .72, .67), .35), ceil=lambda: ceilm(), shutter=lambda: shutterm(), peg=lambda: P('peg', (.62, .61, .58), .6), price=lambda: pricem(), aisleb=lambda: P('aisleb', (.02, .25, .12), .5), coolg=lambda: emit('coolg', (.75, .92, 1.), .8, (.1, .12, .13), .06), floor=lambda: floorm(), letter=lambda: emit('letter', (1., .05, .04), .30, (.66, .02, .025), .3)); return d[n]() if n in d else gm(n)
+        d = dict(white2=lambda: stucco('mk', (.74, .72, .67), .35), ceil=lambda: ceilm(), shutter=lambda: shutterm(), peg=lambda: P('peg', (.62, .61, .58), .6, **{'Emission Color': (.62, .61, .58, 1), 'Emission Strength': .22}), price=lambda: pricem(), aisleb=lambda: P('aisleb', (.02, .25, .12), .5), coolg=lambda: emit('coolg', (.75, .92, 1.), .8, (.1, .12, .13), .06), floor=lambda: floorm(), letter=lambda: emit('letter', (1., .05, .04), .30, (.66, .02, .025), .3)); return d[n]() if n in d else gm(n)
     def garage(s):
         S = Soup(); W = lambda x0, x1, y0, y1, z0, z1, m='gwall', b=0.: S.box(x0, x1, y0, y1, z0, z1, m, b); W(83.7, 84.1, 6, 24, 0, 5.5); W(68, 84, 5.8, 6.2, 0, 5.5); W(68, 84, 23.8, 24.2, 0, 5.5); W(67.8, 68.2, 5.8, 9.5, 0, 5.5); W(67.8, 68.2, 20.5, 24.2, 0, 5.5); W(67.8, 68.2, 9.5, 20.5, 3.75, 5.5); W(67.7, 84.2, 5.7, 24.3, 5.5, 5.72, 'roof'); W(67.68, 68.0, 5.7, 24.3, 5.45, 5.85, 'trimw', .03); W(68.1, 84, 6, 24, 0, .015, 'gfloor'); W(67.72, 68.1, 9.4, 20.6, 3.45, 3.95, 'shutter', .03)
         [W(67.9, 68.0, y, y + .09, 0, 3.6, 'metal') for y in (9.45, 20.46)]; W(67.45, 67.8, 9.9, 20.1, 4.02, 5.38, 'dark', .04); S.quad((67.44, 20.0, 4.10), (67.44, 10.0, 4.10), (67.44, 10.0, 5.30), (67.44, 20.0, 5.30), 'shotc', uv=np.array([(0, 0), (1, 0), (1, 1), (0, 1)])); W(82.4, 83.6, 8.6, 21.4, .02, .92, 'red', .03); W(82.3, 83.6, 8.5, 21.5, .92, .98, 'wood', .01); [W(82.38, 82.40, y, y + 1.3, z, z + .24, 'steel', .01) for y in np.arange(8.9, 20.5, 1.5) for z in (.12, .40, .66)]; W(83.62, 83.7, 9.4, 20.6, 1.3, 3.1, 'pegd'); q = np.random.default_rng(6)
@@ -260,7 +270,7 @@ class World:
         for x, y, m in ((66.4, 22.6, 'teal'), (65.7, 23.2, 'red')): v, f = lathe([(.001, 0), (.28, 0), (.29, .02), (.28, .30), (.295, .31), (.28, .32), (.28, .58), (.295, .59), (.28, .60), (.28, .86), (.29, .88), (.001, .87)], 24, False); S.add(v + (x, y, 0), f, m, True)
         for y in np.arange(4.2, 5.4, .3): pass
         S.box(56.5, 58.6, 28.0, 29.5, .2, 1.45, 'green', .04); S.box(56.45, 58.65, 27.95, 29.55, 1.45, 1.52, 'dark', .02); [S.box(60.2 + i % 2 * .02, 61.4, 28.2, 29.4, .02 + i * .15, .13 + i * .15, 'wood', .005) for i in range(6)]; [S.box(44 + a, 44.6 + a, 28.6, 29.2, .02 + b, .5 + b, 'card', .01) for a, b in ((0, 0), (.7, 0), (.3, .5), (-1.4, 0))]
-        S.build('garage', lambda n: stucco('gw', (.40, .37, .35), .8) if n == 'gwall' else P('gfloor', (.20, .19, .185), .30, var=.35) if n == 'gfloor' else shutterm() if n == 'shutter' else picmat('shotcaller', .35, 1.15) if n == 'shotc' else P('pegd', (.05, .05, .06), .7) if n == 'pegd' else P('silverp', (.42, .43, .45), .3, .6) if n == 'silverp' else gm(n)); s.glights = []
+        S.build('garage', lambda n: stucco('gw', (.40, .37, .35), .8) if n == 'gwall' else P('gfloor', (.20, .19, .185), .30, var=.35) if n == 'gfloor' else shutterm() if n == 'shutter' else picmat('shotcaller', .35, .42) if n == 'shotc' else P('pegd', (.05, .05, .06), .7) if n == 'pegd' else P('silverp', (.42, .43, .45), .3, .6) if n == 'silverp' else gm(n)); s.glights = []
         for x, col, e, sz in ((75., (.66, .22, 1.), 420., 9.), (80.5, (.95, .9, 1.), 150., 6.)): L = bpy.data.lights.new('gl', 'AREA'); L.shape = 'RECTANGLE'; L.size, L.size_y = 1., sz; L.energy = e; L.color = col; o = obj(L, 'gl', loc=(x, 15, 5.0)); o.visible_camera = False; s.glights.append(o)
         L = bpy.data.lights.new('gs', 'SPOT'); L.energy = 260.; L.color = (1., .72, .40); L.spot_size = 1.9; L.spot_blend = .6; L.shadow_soft_size = .1; s.glights.append(obj(L, 'gs', loc=(66.55, 15, 5.8)))
     def traffic(s, T):
@@ -278,22 +288,28 @@ class World:
         for n, ph in (('barR', 0), ('barB', .5)): nd = [k for k in K.mats(n).node_tree.nodes if k.type == 'BSDF_PRINCIPLED'][0]; u = (s.fr * 3.2 + ph) % 1.; v = np.where(on, 1.5 + 55. * ((u < .16) | ((u > .24) & (u < .38))), .6); bake(K.mats(n).node_tree, f'nodes["{nd.name}"].inputs["Emission Strength"].default_value', v)
         s.bl = []
         for n, x, col, ph in (('br', -.35, (1., .03, .03), 0), ('bb', .35, (.05, .14, 1.), .5)): L = bpy.data.lights.new(n, 'POINT'); L.color = col; L.shadow_soft_size = .15; o = obj(L, n, loc=(x, -.45, 1.85), parent=s.cop); u = (s.fr * 3.2 + ph) % 1.; bake(L, 'energy', np.where(on, 260. * ((u < .16) | ((u > .24) & (u < .38))), 0)); s.bl.append(o)
+        L = bpy.data.lights.new('eye', 'AREA'); L.size = .55; L.color = (1., .95, .90); bake(L, 'energy', 2.6 * C.bump(s.fr, 15.9, 16.4, 18.1, 18.5) + .001); s.eye = obj(L, 'eye', loc=(-.28, .34, .05), rot=(rad(-18), rad(-16), 0), parent=s.F.cam); s.eye.visible_camera = False; s.eye.visible_glossy = True                 # a soft panel carried by the camera for the close-ups
         for sx in (-.62, .62): L = bpy.data.lights.new('hl', 'SPOT'); L.energy = 900; L.color = (1., .88, .68); L.spot_size = 1.1; L.spot_blend = .5; o = obj(L, 'hl', loc=(sx, 2.5, .7), rot=(rad(84), 0, 0), parent=s.cop); s.bl.append(o)
     def can(s, T):
         m, t = material('zero')
         if t: c = t.img('can.png', t.uv()); t.out(t.pbr(c, .22, .55, **{'Coat Weight': .5, 'Coat Roughness': .06}))
-        pr = [(.024, -.061), (.0325, -.050), (.033, -.046), (.033, .046), (.0265, .058), (.0265, .061), (.024, .0605), (.0235, .056), (.001, .056)]; n = 40; v, f = lathe(pr, n, False); u = np.arange(n) / n; j = np.arange(n); L = []; mi = []; q = f[0]; z = np.array([p[1] for p in pr]); 
+        pr = [(.001, -.052), (.023, -.056), (.024, -.061), (.0325, -.050), (.033, -.046), (.033, .046), (.0265, .058), (.0265, .061), (.024, .0605), (.0235, .056), (.001, .056)]; n = 40; v, f = lathe(pr, n, False); u = np.arange(n) / n; j = np.arange(n); L = []; mi = []; q = f[0]; z = np.array([p[1] for p in pr]); 
         UV = []
-        for a in q: r0, c0 = divmod(int(a[0]), n); u0, u1 = c0 / n, (c0 + 1) / n; v0, v1 = [(z[k] + .05) / .10 for k in (r0, r0 + 1)]; UV += [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]; mi.append(0 if r0 < 4 and r0 > 0 else 1)
+        for a in q: r0, c0 = divmod(int(a[0]), n); u0, u1 = c0 / n, (c0 + 1) / n; v0, v1 = [(z[k] + .05) / .10 for k in (r0, r0 + 1)]; UV += [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]; mi.append(0 if 2 < r0 < 6 else 1)
         o = obj(mesh('can', v, q, uv=np.clip(np.array(UV), 0, 1), mats=[m, getm('steel')], mi=mi), 'can'); import film as FM; FM.key(o, T['can'][:, 1]); s.canobj = o
         q = np.random.default_rng(3); v, f = ball(1., 10); me = mesh('drop', v, f[0], mats=dropm()); top = T['can'][:, 1, :3, 3] + T['can'][:, 1, :3, 2] * .062
-        for k in range(110):
-            t0 = C.T_CRACK + (q.random() ** 1.5) * .55; r = q.uniform(.0014, .0046); i0 = int(t0 * C.FPS); p0 = top[i0]; vel = np.array([q.normal(0, .55), q.normal(0, .5), q.uniform(.8, 2.6)]) + (C.root(t0 + .02)[0] - C.root(t0 - .02)[0]) / .04 * .82; u = s.fr - t0; p = p0 + vel * u[:, None] + np.array([0, 0, -4.9]) * (u ** 2)[:, None]; on = (u >= 0) & (u < .8); p[~on] = (0, 0, -9); o = obj(me, 'drop', scl=r); bake(o, 'location', p); FM.show(o, on)
+        rts = np.array([C.root(t)[0] for t in s.fr])
+        for k in range(420):
+            t0 = C.T_CRACK + (q.random() ** 2.2) * .46; r = q.uniform(.0006, .0021) * (1.7 if k % 8 == 0 else 1); f0 = t0 * C.FPS; at = lambda A, f: np.stack([np.interp(f, np.arange(C.NF), A[:, j]) for j in range(A.shape[1])], -1); p0 = at(top, f0) + q.normal(0, .006, 3); u = s.fr - t0; go = rts - at(rts, f0); a_ = q.uniform(0, 6.28); sp_ = q.uniform(.12, .75); up = q.uniform(.9, 2.6); vel = np.array([math.cos(a_) * sp_, math.sin(a_) * sp_ + .25, up]); dr = (1 - np.exp(-3.2 * np.maximum(u, 0))) / 3.2; p = p0 + go * np.exp(-.9 * np.maximum(u, 0))[:, None] + vel * dr[:, None] + np.array([0, 0, -3.6]) * (u ** 2)[:, None]; on = (u >= -.02) & (u < .75); p[~on] = (0, 0, -9); o = obj(me, 'drop', scl=r); bake(o, 'location', p); FM.show(o, on)
+        fm = mesh('foam', v, f[0], mats=P('foam', (.88, .80, .70), .45, **{'Subsurface Weight': .3, 'Subsurface Scale': .004}))
+        for k in range(46):                                                                       # foam climbs out of the opening and slides down the side
+            t0 = C.T_CRACK - .01 + .16 * q.random(); a = q.uniform(0, 6.28); d = .021 * q.random() ** .6; r = q.uniform(.0040, .0085); u = np.clip((s.fr - t0) / .12, 0, 1); sl = np.clip(s.fr - t0 - .25, 0, .5) * (k % 3 == 0) * .09; M = T['can'][:, 1]; loc = np.stack([np.cos(a) * (d + (.0335 - d) * (sl > 0)) + 0 * u, np.sin(a) * (d + (.0335 - d) * (sl > 0)) + 0 * u, .057 + (.006 + .012 * q.random()) * u - sl], 1); o = obj(fm, 'foam'); bake(o, 'location', np.einsum('nij,nj->ni', M[:, :3, :3], loc) + M[:, :3, 3]); bake(o, 'scale', np.repeat((r * np.maximum(u, .01))[:, None], 3, 1)); FM.show(o, (s.fr >= t0) & (s.fr < 17.6))
     def set(s, i):
         t = i / C.FPS; s.sky.set(i); s.crowd.set(i)
         if i < 480 or i > 620: s.sea.set(t)
         inn = 13.0 < t < 20.6
         for o in s.mlights: o.hide_render = not inn
+        s.eye.hide_render = not 15.9 < t < 18.5
         for o in s.glights: o.hide_render = not 19.4 < t < 27
         for o in s.bl: o.hide_render = not t > 21.2
 def flagm():
@@ -302,11 +318,11 @@ def flagm():
     return m
 def dropm():
     m, t = material('drop')
-    if t: t.out(t.pbr((.95, .92, .88, 1), .05, **{'Transmission Weight': .6, 'IOR': 1.33, 'Emission Color': (1, 1, 1, 1), 'Emission Strength': .12}))
+    if t: t.out(t.pbr((.95, .92, .88, 1), .05, **{'Transmission Weight': .6, 'IOR': 1.33, 'Emission Color': (1, 1, 1, 1), 'Emission Strength': .30}))
     return m
 def ceilm():
     m, t = material('ceil')
-    if t: x, y, z = t.sep(t.pos())[:]; jx, jy = t.m('PINGPONG', x, .305), t.m('PINGPONG', y, .61); j = t.m('LESS_THAN', t.m('MINIMUM', jx, jy), .012); n = t.noise(t.pos(), 90, 3, .7); t.out(t.pbr(t.mix(j, t.mix(t.rng(n, .4, .6), (.60, .60, .57, 1), (.72, .72, .69, 1)), (.34, .34, .33, 1)), .9))
+    if t: x, y, z = t.sep(t.pos())[:]; jx, jy = t.m('PINGPONG', x, .305), t.m('PINGPONG', y, .61); j = t.m('LESS_THAN', t.m('MINIMUM', jx, jy), .012); n = t.noise(t.pos(), 90, 3, .7); c = t.mix(j, t.mix(t.rng(n, .4, .6), (.60, .60, .57, 1), (.72, .72, .69, 1)), (.34, .34, .33, 1)); t.out(t.pbr(c, .9, **{'Emission Color': c, 'Emission Strength': .62}))          # light bounced up from the pale floor, painted in instead of traced
     return m
 def floorm():
     """Waxed vinyl tile under strip light: long soft reflections, scuffs, a red guide line."""

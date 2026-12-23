@@ -1,5 +1,5 @@
 """The skater as Blender objects: one armature of free bones (each driven by its own rest-to-pose matrix), skinned meshes, strands, materials."""
-from bl import *
+from bl import *; import geo_head as GH
 B = None
 def data():
     global B
@@ -13,7 +13,7 @@ def joints():
         for a, q in (('cla', 'cla'), ('uarm', 'sho'), ('farm', 'elb'), ('hand', 'wri'), ('thigh', 'hip'), ('shin', 'knee'), ('foot', 'ank')): o[a + s] = J[q] * (sx, 1, 1)
         for i, y in enumerate(b['wheels']): o[f'wh{i}{s}'] = np.array([J['ank'][0] * sx, y, .038])
     for c in range(3):
-        for k in range(NH): o[f'h{c}{k}'] = np.array([HX[c], -.098 - .012 * k ** .6, 1.625 - .078 * k])
+        for k in range(NH): o[f'h{c}{k}'] = np.array([HX[c], -.098 - .012 * k ** .6, 1.609 - .078 * k])
     return o
 
 # ------------------------------------------------------------------ materials
@@ -65,8 +65,10 @@ class Skater:
         for n in s.names: e = ar.edit_bones.new(n); e.head = s.J[n]; e.tail = Vector(s.J[n]) + Vector((0, 0, .05)); e.roll = 0
         bpy.ops.object.mode_set(mode='OBJECT'); s.rest = {n: np.array(ar.bones[n].matrix_local) for n in s.names}; s.parts = {}
         for p in s.arm.pose.bones: p.rotation_mode = 'QUATERNION'
-        v = b['head_v']; z = v[:, 2]; k = st(1.500, 1.580, z); h = st(1.455, 1.500, z); s.skin('head', skin(), dict(head=k, neck=(1 - k) * h, chest=(1 - k) * (1 - h)), {q: b['head_' + q] for q in ('lip', 'line', 'blush', 'shade', 'cap')})
-        s.skin('skin', skin(), s.w_body(b['skin_v'])); s.skin('top', rib(), s.w_body(b['top_v'], arms=False), dict(ang=b['top_ang'])); s.skin('pants', holo(), s.w_pants(b['pants_v']))
+        v = b['head_v']; z = v[:, 2]; k = st(1.490, 1.558, z); h = st(1.462, 1.505, z); s.skin('head', skin(), dict(head=k * h, neck=(1 - k) * h, chest=1 - h), {q: b['head_' + q] for q in ('lip', 'line', 'blush', 'shade', 'cap')})
+        h_ = s.parts['head']; h_.shape_key_add(name='Basis'); kb = h_.shape_key_add(name='lid'); kb.data.foreach_set('co', GH.lids(v, 1.).astype(np.float32).ravel()); s.lid = h_.data.shape_keys
+        o = s.skin('skin', skin(), s.w_body(b['skin_v']))
+        s.skin('top', rib(), s.w_body(b['top_v'], arms=False), dict(ang=b['top_ang'])); s.skin('pants', holo(), s.w_pants(b['pants_v']))
         for i, p in enumerate(b['straps']): v, f = tube_along(p, .0021, 6, (2.1, .8)); s.mesh(f'strap{i}', v, f, plain('strap', (.72, .018, .15), .7), s.w_body(v, arms=False))
         v, f = tube_along(b['chain'], .00075, 4); s.mesh('chain', v, f, gold(), dict(neck=st(1.49, 1.53, v[:, 2]), chest=1 - st(1.49, 1.53, v[:, 2])))
         c, n = b['pend']; v, f = bevel_box(.017, .0022, .021, .0008); up = np.array([0, 0, 1.]); y = n; x = np.cross(y, up); x /= np.linalg.norm(x); zz = np.cross(x, y); v = v @ np.stack([x, y, zz]) + c + n * .0035 - zz * .012; s.mesh('pendant', v, f, plain('goldhammer', (.95, .62, .22), .3, 1., .0012, 420), dict(chest=np.ones(len(v))))
@@ -86,13 +88,16 @@ class Skater:
         s.eyes = []
         for i, c in enumerate(b['eye']):
             v, f = lathe([(1.0 * np.sin(a), 1.0 * np.cos(a)) for a in np.linspace(.001, np.pi - .001, 26)], 40, False); v = v[:, [0, 2, 1]]; s.eyes.append(obj(mesh(f'eye{i}', v, [f[0]], mats=eyemat()), f'eye{i}'))
-        s.brow = curves_obj('brow', b['brow'], (.00030, .00010), hairmat('browhair', .86, .5)); s.lash = curves_obj('lash', b['lash'], (.00026, .00006), plain('lashm', (.006, .004, .004), .5)); s.hair = None
-        if hair: s.H0 = b['hair'].astype(np.float32); s.hair = curves_obj('hair', s.H0, (.00066, .00020), hairmat()); s.hair_weights(s.H0)
+        s.brow = curves_obj('brow', b['brow'], (.00020, .00007), plain('browm', (.085, .045, .025), .6)); s.lash = curves_obj('lash', b['lash'], (.00019, .00005), plain('lashm', (.006, .004, .004), .5)); s.hair = None
+        if hair: s.H0 = b['hair'].astype(np.float32); s.hair = curves_obj('hair', s.H0, (.00066, .00020), hairmat()); s.hair_weights(s.H0, b['hair_front'])
         s.onhead = [s.brow, s.lash] + ([s.hair] if hair else [])
+    def set_lids(s, a):
+        """Upper lids down by a (1 = shut); the lashes ride on them."""
+        L = data()['lash']; s.lash.data.points.foreach_set('position', GH.lids(L.reshape(-1, 3), a).astype(np.float32).ravel()); s.lash.data.update_tag()
     def w_body(s, v, arms=True):
         z = v[:, 2]; x = np.abs(v[:, 0]); J = s.J; W = {}; ar = np.zeros(len(v)); d = np.array([np.sin(rad(35)), 0, -np.cos(rad(35))]); Q = np.stack([x, v[:, 1], z], 1); sh = J['uarmR']; pr = (Q - sh) @ d; pe = (Q - J['farmR']) @ d; pw = (Q - J['handR']) @ d
-        lat = st(.118, .172, x + .30 * (z - 1.40)) * st(1.24, 1.33, z + (x - .13) * 3 * (x > .17)); ar = np.where(x > .20, 1., lat * st(-.055, .045, pr)) if arms else 0 * z; cl = st(.07, .15, x) * st(1.36, 1.45, z) * (1 - ar) * .85; b = 1 - ar - cl
-        n = st(1.462, 1.505, z) * b; c = st(1.17, 1.26, z) * b - n; p = (1 - st(1.055, 1.16, z)) * b; W.update(neck=n, chest=np.maximum(c, 0), pelvis=p, spine=np.maximum(b - n - np.maximum(c, 0) - p, 0)); fa = st(-.030, .030, pe); ha = st(-.012, .012, pw)
+        lat = st(.108, .182, x + .30 * (z - 1.40)) * st(1.24, 1.33, z + (x - .13) * 3 * (x > .17)); ar = lat * np.maximum(st(-.075, .060, pr), st(.185, .245, x)) if arms else 0 * z; cl = st(.07, .15, x) * st(1.36, 1.45, z) * (1 - ar) * .85; b = 1 - ar - cl
+        hd = st(1.490, 1.558, z) * st(1.462, 1.505, z) * b; n = st(1.462, 1.505, z) * b - hd; c = st(1.17, 1.26, z) * b - n - hd; p = (1 - st(1.055, 1.16, z)) * b; W.update(head=hd, neck=n, chest=np.maximum(c, 0), pelvis=p, spine=np.maximum(b - n - hd - np.maximum(c, 0) - p, 0)); fa = st(-.030, .030, pe); ha = st(-.012, .012, pw)
         for sd, sx in SIDES: on = (np.sign(v[:, 0]) == sx) | ((v[:, 0] == 0) & (sx > 0)); W['uarm' + sd] = ar * (1 - fa) * on; W['farm' + sd] = ar * fa * (1 - ha) * on; W['hand' + sd] = ar * ha * on; W['cla' + sd] = cl * on
         return W
     def w_pants(s, v):
@@ -107,16 +112,16 @@ class Skater:
     def bind(s, o, W, n):
         T = sum(W.values()) if len(W) else 1
         for k, w in W.items():
-            w = np.broadcast_to(np.asarray(w, float), (n,)) / np.maximum(T, 1e-6); g = o.vertex_groups.new(name=k); q = np.round(w * 40).astype(int)
-            for l in range(1, 41):
+            w = np.broadcast_to(np.asarray(w, float), (n,)) / np.maximum(T, 1e-6); g = o.vertex_groups.new(name=k); q = np.round(w * 400).astype(int)
+            for l in np.unique(q[q > 0]):
                 i = np.flatnonzero(q == l)
-                if len(i): g.add(i.tolist(), l / 40, 'REPLACE')
+                if len(i): g.add(i.tolist(), float(l) / 400, 'REPLACE')
         m = o.modifiers.new('arm', 'ARMATURE'); m.object = s.arm
-    def hair_weights(s, H):
+    def hair_weights(s, H, front):
         """Strands leave the head at ear height and are handed over to three swinging chains (left, middle, right)."""
         n, k, _ = H.shape; P = H.reshape(-1, 3); u = np.clip((1.640 - P[:, 2]) / .078, 0, NH - 1 - 1e-4); u = np.where(np.tile(np.arange(k), n) < 3, 0, u); on = st(.0, .9, u); i = np.floor(u).astype(int); f = u - i; x = P[:, 0]; cw = [st(.005, -.055, x), None, st(-.005, .055, x)]; cw[1] = 1 - cw[0] - cw[2]; W = np.zeros((len(P), 1 + 3 * NH), np.float32); W[:, 0] = 1 - on; r = np.arange(len(P))
         for c in range(3): np.add.at(W, (r, 1 + c * NH + i), on * cw[c] * (1 - f)); np.add.at(W, (r, 1 + c * NH + i + 1), on * cw[c] * f)
-        s.HW = W; s.HN = ['head'] + [f'h{c}{k}' for c in range(3) for k in range(NH)]
+        fr = np.repeat(front, k) > .5; c = st(1.545, 1.440, P[:, 2]); W = np.concatenate([W, np.zeros((len(P), 1), np.float32)], 1); W[fr] = 0; W[fr, 0] = 1 - c[fr]; W[fr, -1] = c[fr]; s.HW = W; s.HN = ['head'] + [f'h{c}{k}' for c in range(3) for k in range(NH)] + ['chest']
     def set_hair(s, D):
         """D: name -> 4x4 rest-to-pose at mid shutter. Points are kept in the head's frame, so the object carries the head's own motion."""
         if s.hair is None: return

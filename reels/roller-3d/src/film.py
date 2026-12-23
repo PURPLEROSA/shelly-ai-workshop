@@ -19,7 +19,7 @@ def key(o, M):
     o.rotation_mode = 'QUATERNION'; bake(o, 'location', M[:, :3, 3]); bake(o, 'rotation_quaternion', quats(M[:, :3, :3]))
 def show(o, on): bake(o, 'hide_render', (~np.asarray(on, bool)).astype(float), const=True)
 HANDS = {'R': [(0, 'relax'), (.62, 'open'), (2.35, 'relax'), (4.75, 'open'), (5.6, 'relax'), (6.9, 'open'), (8.1, 'relax'), (10.6, 'open'), (12.0, 'relax'), (15.9, 'open'), (16.22, 'grip'), (20.33, 'relax'), (21.35, 'hook'), (25.55, 'grip')],
-         'L': [(0, 'relax'), (4.75, 'open'), (5.6, 'relax'), (6.9, 'open'), (8.1, 'relax'), (10.6, 'open'), (12.0, 'relax'), (14.5, 'open'), (15.3, 'relax'), (18.5, 'open'), (20.2, 'relax'), (21.35, 'hook'), (22.4, 'open'), (24.55, 'hook')]}
+         'L': [(0, 'relax'), (4.75, 'open'), (5.6, 'relax'), (6.9, 'open'), (8.1, 'relax'), (10.6, 'open'), (12.0, 'relax'), (14.5, 'open'), (15.3, 'relax'), (16.4, 'hook'), (16.93, 'open'), (17.15, 'relax'), (18.5, 'open'), (20.2, 'relax'), (21.35, 'hook'), (22.4, 'open'), (24.55, 'hook')]}
 class Film:
     def __init__(s, spp=16, w=1280, h=720, world=True, look=None):
         bpy.ops.wm.read_factory_settings(use_empty=True); s.sc = sc = bpy.context.scene; s.T = T = track(); B_ = T['bones']; fr = np.arange(NF); tt = fr / FPS
@@ -29,21 +29,24 @@ class Film:
             for p in ('relax', 'open', 'grip', 'hook'): show(k.parts[f'hand_{p}{sd}'], on == p)
         H = B_['head'][:, 1]
         for o in k.onhead: key(o, H)
+        lid = np.zeros(NF)
         for i, c in enumerate(data()['eye']):
             g = np.empty((NF, 4, 4)); er = float(data()['eye_r'])
             for f in range(NF):
-                t = tt[f]; p = H[f, :3, :3] @ c + H[f, :3, 3]; cam = H[f, :3, :3].T @ (T['cam'][f, 1] - p); can = H[f, :3, :3].T @ (T['can'][f, 1, :3, 3] - p); u = float(C.bump(t, .7, 1., 2.0, 2.4) + C.bump(t, 17.0, 17.15, 18.3, 18.7) + C.bump(t, 22.7, 22.9, 24.1, 24.4)); w_ = float(C.bump(t, 15.8, 16., 16.95, 17.1)); d = C.unit(cam) * u + C.unit(can) * w_ + np.array([0, 1., -.06 + .05 * np.sin(t * 1.7)]) * max(0, 1 - u - w_); d = C.unit(d); yw = np.clip(math.atan2(-d[0], d[1]), -.55, .55); pt = np.clip(math.asin(d[2]), -.42, .34); M = np.eye(4); M[:3, :3] = H[f, :3, :3] @ C.Rz(yw) @ C.Rx(pt); M[:3, 3] = p; g[f] = M
+                t = tt[f]; p = H[f, :3, :3] @ c + H[f, :3, 3]; cam = H[f, :3, :3].T @ (T['cam'][f, 1] - p); can = H[f, :3, :3].T @ (T['can'][f, 1, :3, 3] - p); u = float(C.bump(t, .7, 1., 2.0, 2.4) + C.bump(t, 16.34, 16.44, 16.66, 16.74) + C.bump(t, 17.0, 17.15, 18.3, 18.7) + C.bump(t, 22.7, 22.9, 24.1, 24.4)); w_ = float(C.bump(t, 15.8, 16., 16.32, 16.42) + C.bump(t, 16.68, 16.78, 16.92, 17.02)); d = C.unit(cam) * u + C.unit(can) * w_ + np.array([0, 1., -.06 + .05 * np.sin(t * 1.7)]) * max(0, 1 - u - w_); d = C.unit(d); yw = np.clip(math.atan2(-d[0], d[1]), -.55, .55); pt = np.clip(math.asin(d[2]), -.38, .28); lid[f] += (.08 + max(0, -pt) * 1.0 - max(0, pt) * .25) / 2; M = np.eye(4); M[:3, :3] = H[f, :3, :3] @ C.Rz(yw) @ C.Rx(pt); M[:3, 3] = p; g[f] = M
             key(k.eyes[i], g); k.eyes[i].scale = (er,) * 3
+        for b_ in (.35, 3.1, 5.75, 9.0, 11.1, 13.3, 15.5, 16.34, 17.0, 18.65, 20.5, 22.6, 24.35, 26.): lid = np.maximum(lid, C.bump(tt, b_ - .07, b_, b_ + .03, b_ + .15))                              # blinks, most of them as the eyes jump
+        s.lid = lid; bake(k.lid, 'key_blocks["lid"].value', lid)
         cd = s.cd = bpy.data.cameras.new('cam'); cam = s.cam = obj(cd, 'cam'); sc.camera = cam; M = np.tile(np.eye(4), (NF, 1, 1)); M[:, :3, :3] = T['crot'][:, 1]; M[:, :3, 3] = T['cam'][:, 1]; key(cam, M); cd.sensor_width = 36; cd.clip_start = .03; cd.clip_end = 30000; bake(cd, 'lens', T['lens']); cd.dof.use_dof = True; cd.dof.aperture_fstop = 5.6; bake(cd.dof, 'focus_distance', T['foc']) if False else bake(cd, 'dof.focus_distance', T['foc'])
         if world: import world as W; s.W = W.World(s)
         else: s.stage()
-        r = sc.render; r.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = False; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'FAST'; c.max_bounces = 6; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 5; c.transparent_max_bounces = 8; c.caustics_reflective = False; c.caustics_refractive = False; c.sample_clamp_indirect = 5; c.blur_glossy = .6; c.use_light_tree = False
+        r = sc.render; r.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = False; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = os.environ.get('PRE', 'ACCURATE'); c.max_bounces = 5; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 4; c.transparent_max_bounces = 6; c.use_fast_gi = True; c.fast_gi_method = 'REPLACE'; c.ao_bounces_render = 1; c.caustics_reflective = False; c.caustics_refractive = False; c.sample_clamp_indirect = 5; c.blur_glossy = .6; c.use_light_tree = False
         sc.cycles_curves.shape = 'RIBBONS'; sc.cycles_curves.subdivisions = 2; r.use_motion_blur = True; r.motion_blur_shutter = .30; r.motion_blur_position = 'CENTER'; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100; r.use_persistent_data = True; r.fps = FPS; sc.frame_start, sc.frame_end = 0, NF - 1; r.threads_mode = 'FIXED'; r.threads = os.cpu_count(); sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     def stage(s):
         obj(mesh('g', [(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], np.array([[0, 1, 2, 3]]), mats=grid())); w = bpy.data.worlds.new('w'); s.sc.world = w; w.use_nodes = True; t = NT(w.node_tree); sk = t.n('ShaderNodeTexSky', sky_type='SINGLE_SCATTERING', sun_disc=False); sk.sun_elevation = rad(30); t.n('ShaderNodeOutputWorld', {0: t.n('ShaderNodeBackground', {0: sk, 1: .14})}); L = bpy.data.lights.new('s', 'SUN'); L.energy = 3.2; L.angle = .02; obj(L, 'sun', rot=(rad(50), 0, rad(150)))
         s.set_extra = lambda i: None
     def set(s, i):
-        s.sc.frame_set(i); s.k.set_hair({n: s.T['bones'][n][i, 1] for n in s.k.HN}); s.sc.cycles.seed = i * 7 + 1
+        s.sc.frame_set(i); s.k.set_hair({n: s.T['bones'][n][i, 1] for n in s.k.HN}); s.k.set_lids(float(s.lid[i])); s.sc.cycles.seed = i * 7 + 1
         if hasattr(s, 'W'): s.W.set(i)
         if hasattr(s, 'W') is False: s.sc.view_settings.exposure = 0
     def still(s, i, path, spp=None):
