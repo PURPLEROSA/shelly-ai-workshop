@@ -24,7 +24,7 @@ def sk_heading(t): return _h2(SP, min(max(t, 0), 21.7))
 def cr_heading(t): return _h2(CR, max(t, 17.7))
 def root(t):
     """Position on the ground and unit heading, spins excluded."""
-    if t < T_GRAB: p = SP(t); return V(p[0], p[1], ground(p[0]) + zjump(t)), sk_heading(t)
+    if t < T_GRAB: p = SP(t); h = sk_heading(t); u = float(ss(T_GRAB - .55, T_GRAB, t)); return V(p[0], p[1], ground(p[0]) + zjump(t)), h if u <= 0 else unit(h * (1 - u) + cr_heading(t) * u)
     c, h = CR(t), cr_heading(t); return V(c[0] - h[0] * TOW, c[1] - h[1] * TOW, 0), h
 def spin(t): return 2 * math.pi * float(ss(4.86, 5.52, t) + ss(10.86, 11.94, t))
 SKID = PchipInterpolator([-1, 0, 30, 31], [0, 0, 0, 0])
@@ -61,7 +61,7 @@ def poses(t):
         if w > 1e-4:
             for k, v in q.items(): d[k] = d[k] * (1 - w) + v * w
     if t > T_GRAB:                                                              # towed: a hand lets go and she turns to wave at the lens; later a fist in the air
-        w = float(bump(t, 22.35, 22.75, 24.2, 24.7)); wv = math.sin(2 * math.pi * 1.9 * t); Q = P(eL=0., hLx=.30 + .10 * wv, hLy=-.10, hLz=.36, tw=rad(38), py_=rad(16), hy=rad(66), nk=rad(-4), sp=rad(6), pp=rad(14)); w2 = float(ss(25.5, 26.0, t)); Q2 = P(eR=0., hRx=.09, hRy=.07 + .03 * math.sin(7 * t), hRz=.47 + .02 * math.sin(14 * t), sp=rad(10), pp=rad(14), nk=rad(-10), tw=rad(-10))
+        w = float(bump(t, 22.05, 22.80, 24.15, 24.85)); wv = math.sin(2 * math.pi * 1.9 * t); Q = P(eL=0., hLx=.30 + .10 * wv, hLy=-.10, hLz=.36, tw=rad(38), py_=rad(16), hy=rad(66), nk=rad(-4), sp=rad(6), pp=rad(14)); w2 = float(ss(25.5, 26.0, t)); Q2 = P(eR=0., hRx=.09, hRy=.07 + .03 * math.sin(7 * t), hRz=.47 + .02 * math.sin(14 * t), sp=rad(10), pp=rad(14), nk=rad(-10), tw=rad(-10))
         for q, u in ((Q, w), (Q2, w2)):
             for k, v in q.items(): d[k] = d[k] * (1 - u) + v * u
     return d
@@ -73,6 +73,9 @@ def ik(p, q, l1, l2, pole):
     d = q - p; r = np.linalg.norm(d); m = l1 + l2 - .0015
     if r > m: d = d * m / r; q = p + d; r = m
     a = (l1 * l1 - l2 * l2 + r * r) / (2 * r); h = math.sqrt(max(l1 * l1 - a * a, 0)); u = d / r; n = unit(pole - u * (u @ pole)); return p + u * a + n * h, q
+def elbow(u, s, fixed, w, lift):
+    """Where the elbow points, in the chest's frame: back and a little out on a hanging arm, carried along as the arm swings, so that it never lines up with the arm."""
+    u = unit(u); c = -u[2]; ax = np.cross(V(0, 0, -1), u); f = V(s * .16, -1, 0); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); f = f + K @ f + K @ K @ f / max(1 + c, .08) + V(0, 0, -.55) * math.hypot(u[0], u[1]); return unit(unit(f) * (1 - lift) + unit(fixed) * lift) * (1 - w) + unit(fixed) * w
 def T4(R, p, o): M = np.eye(4); M[:3, :3] = R; M[:3, 3] = p - R @ o; return M
 CANL = V(-.046, -.004, -.080); HB = np.stack([[math.cos(rad(35)), 0, math.sin(rad(35))], [0, 1, 0], [-math.sin(rad(35)), 0, math.cos(rad(35))]]).T       # can in the right palm; the hand's own axes in the rest pose
 def solve(t, J, wind=None):
@@ -86,7 +89,8 @@ def solve(t, J, wind=None):
     feet = {}
     for k, s in (('R', 1), ('L', -1)):
         H = j(D['pelvis'], 'thigh' + k); Rf = W @ Rz(d[f'f{k}w']) @ Rx(d[f'f{k}p']); A = S((d[f'f{k}x'], d[f'f{k}y'], d[f'f{k}z'] + J['foot' + k][2])); pole = W @ Rz(d[f'f{k}w'] * .6 + d['py_']) @ V(s * .10, 1, .05); K, A = ik(H, A, L1, L2, pole); f0 = V(0, 1, 0)
-        for n, p, q, o0, o1 in (('thigh', H, K, 'thigh', 'shin'), ('shin', K, A, 'shin', 'foot')): Bn = basis(q - p, pole); Bo = basis(J[o1 + k] - J[o0 + k], f0); D[n + k] = T4(Bn @ Bo.T, p, J[o0 + k])
+        for n, p, q, o0, o1 in (('thigh', H, K, 'thigh', 'shin'), ('shin', K, A, 'shin', 'foot')):                  # framed by the knee's hinge, never by the pole itself: a raised thigh can point along it
+            Bn = basis(q - p, np.cross(A - H, pole)); w0 = J[o1 + k] - J[o0 + k]; Bo = basis(w0, np.cross(w0, f0)); D[n + k] = T4(Bn @ Bo.T, p, J[o0 + k])
         D['foot' + k] = T4(Rf, A, J['foot' + k]); feet[k] = (A, Rf)
     tr = None
     if t > T_GRAB - .4: c, ch = CR(t), cr_heading(t); tr = c, ch
@@ -96,8 +100,8 @@ def solve(t, J, wind=None):
         gr = float(bump(t, 15.95, 16.22, 20.15, 20.36)) if k == 'R' else 0.
         if gr > 0:                                                                # the can decides: where it is, how it tilts, and so where the hand must be
             wh, wd = float(bump(t, 16.36, 16.62, 17.05, 17.30)), float(bump(t, 17.08, 17.42, 18.02, 18.34)); mouth = Rh @ (V(0, .012, 1.656) + V(0, .098, -.0535) - J['head']) + D['head'][:3, :3] @ J['head'] + D['head'][:3, 3]; ax = unit(Rc @ unit(V(.06, -.06, 1)) * (1 - wd) + Rh @ unit(V(.10, -.86, .50)) * wd); r_ = Rc @ rot((0, 0, 1), rad(-28) * wh) @ V(1, 0, 0); r_ = unit(r_ - ax * (r_ @ ax)); Rq = np.stack([r_, ax, np.cross(r_, ax)], 1); c0 = tg + Rc @ V(-.02, .06, 0); cp = c0 * (1 - wh - wd) + (S0 + Rc @ V(-.105, .29, .105)) * wh + (mouth - ax * .060 + Rh @ V(0, .004, -.004)) * wd; tg = tg * (1 - gr) + (cp - Rq @ CANL) * gr
-        lift = float(ss(.02, .40, (tg - S0) @ Rc[:, 2])); Rcl = Rc @ Ry(-s * rad(24) * lift); D['cla' + k] = T4(Rcl, j(D['chest'], 'cla' + k), J['cla' + k]); S1 = j(D['cla' + k], 'uarm' + k); pole = Rc @ (V(s * .75, -.55, -.60) * (1 - lift) + V(s * .9, -.25, -.1) * lift); E, Q = ik(S1, tg, A1, A2, pole); a0 = unit(J['farm' + k] - J['uarm' + k]); f0 = V(0, -1, 0)
-        for n, p, q, o0 in (('uarm', S1, E, 'uarm'), ('farm', E, Q, 'farm')): D[n + k] = T4(basis(q - p, pole) @ basis(a0, f0).T, p, J[o0 + k])
+        lift = float(ss(.02, .40, (tg - S0) @ Rc[:, 2])); Rcl = Rc @ Ry(-s * rad(24) * lift); D['cla' + k] = T4(Rcl, j(D['chest'], 'cla' + k), J['cla' + k]); S1 = j(D['cla' + k], 'uarm' + k); pole = Rc @ elbow(Rc.T @ (tg - S1), s, V(s * .75, -.55, -.60) * (1 - lift) + V(s * .9, -.25, -.1) * lift, float(bump(t, 15.55, 15.95, 18.4, 18.9)), float(ss(-.12, .50, (tg - S0) @ Rc[:, 2]))); E, Q = ik(S1, tg, A1, A2, pole); a0 = unit(J['farm' + k] - J['uarm' + k]); f0 = V(0, -1, 0)
+        for n, p, q, o0 in (('uarm', S1, E, 'uarm'), ('farm', E, Q, 'farm')): D[n + k] = T4(basis(q - p, np.cross(Q - S1, pole)) @ basis(a0, np.cross(a0, f0)).T, p, J[o0 + k])
         # palm: hangs with the forearm; on the car it lies on the lid; round the can it closes sideways
         fd = unit(Q - E); Rg = D['farm' + k][:3, :3]
         if e > 0: ch = tr[1]; up = V(0, 0, 1); tgt = basis(unit(V(ch[0], ch[1], -.42)), up) @ basis(a0, V(s * math.cos(rad(35)), 0, math.sin(rad(35)))).T; Rg = slerp(Rg, tgt, float(ss(.2, .9, e)))
@@ -110,9 +114,9 @@ def mat3(q): w, x, y, z = unit(q); return np.array([[1 - 2 * (y * y + z * z), 2 
 def slerp(A, B, u): a, b = quat(A), quat(B); b = -b if a @ b < 0 else b; return mat3(a * (1 - u) + b * u)
 
 # ------------------------------------------------------------------ camera (as approved, with the lens now a real 15 mm on a gimbal)
-CK = [(-.5, 's', .5, 0, 11.5), (0, 's', .5, 0, 11), (.9, 's', .6, .5, 8.6), (1.8, 's', .2, 1.6, 5.4), (2.5, 's', -1.6, 2.2, 2.7), (3, 's', -3, 1, 1.4), (3.4, 's', -1.2, -2.4, 1.2), (3.8, 's', 1.8, -2, 1.1), (4.2, 's', 2.6, .6, 1), (4.6, 's', .8, 2.4, .9), (5, 's', -1.8, 1.8, .7), (5.5, 's', -2.6, .2, .5), (6.3, 's', -2.1, .1, .42), (6.9, 's', -1.3, .5, .34), (7.25, 's', 0, .8, .30), (7.6, 's', 1.5, .65, .45), (8.2, 's', 3, .3, .9), (9, 's', 3.1, 1.6, 1.2),
+CK = [(-.5, 's', .5, 0, 10.4), (0, 's', .5, 0, 9.8), (.9, 's', .6, .5, 7.4), (1.8, 's', .2, 1.6, 4.8), (2.5, 's', -1.6, 2.2, 2.7), (3, 's', -3, 1, 1.4), (3.4, 's', -1.2, -2.4, 1.2), (3.8, 's', 1.8, -2, 1.1), (4.2, 's', 2.6, .6, 1), (4.6, 's', .8, 2.4, .9), (5, 's', -1.8, 1.8, .7), (5.5, 's', -2.6, .2, .5), (6.3, 's', -2.1, .1, .42), (6.9, 's', -1.3, .5, .34), (7.25, 's', 0, .8, .30), (7.6, 's', 1.5, .65, .45), (8.2, 's', 3, .3, .9), (9, 's', 3.1, 1.6, 1.2),
       (10, 's', 1, 3, 1.3), (10.6, 's', 1.8, 2.3, 1.25), (11, 's', 2.6, .9, 1.15), (11.4, 's', 2.5, -.8, 1.1), (11.9, 's', 1.5, -2.4, 1.05), (12.4, 'w', 41, 82.6, 1.05), (12.9, 'w', 44.6, 82.3, 1.15), (13.4, 'w', 48, 81.1, 1.2), (13.8, 's', -3, 0, 1), (14.2, 's', -3, 0, .8), (14.6, 's', -1.4, .35, 1.45), (14.95, 's', -1.2, .3, 1.5), (15.35, 's', -3.3, .5, .5), (15.7, 's', -2.1, .9, .7), (16, 's', .2, 1.05, 1.3), (16.3, 's', 1.6, .5, 1.5), (16.6, 's', .95, .25, 1.58), (16.85, 's', .80, .14, 1.62), (17, 's', .78, .08, 1.62),
-      (17.4, 's', 2.4, -.3, 1), (17.75, 's', .88, -.12, 1.60), (18.05, 's', .80, -.12, 1.62), (18.5, 's', 3, 0, 1), (18.9, 's', 3.6, .2, .75), (19.5, 's', 3, .3, .5), (20.1, 's', 2.4, 1.8, .9), (20.6, 'w', 45.5, 22.5, 1), (21, 'w', 46.4, 20.2, 1), (21.25, 'w', 49.6, 16.8, .9), (21.5, 'w', 48.4, 13.1, .8), (22.2, 'c', 2.4, -1.2, .6), (23, 'c', 2, -1.5, .75), (23.8, 'c', 2.6, -1, .85), (24.6, 'c', 3.6, -.4, 1.3), (25.4, 'c', 6, 0, 2.3), (26.2, 'w', 17, 23.5, 4.2), (27, 'w', 17.5, 28, 7), (28, 'w', 18, 34, 11.5), (29, 'w', 18.5, 40, 17), (30, 'w', 19, 44, 23), (30.8, 'w', 19.3, 46, 27)]
+      (17.4, 's', 2.4, -.3, 1), (17.75, 's', .88, -.12, 1.60), (18.05, 's', .80, -.12, 1.62), (18.5, 's', 3, 0, 1), (18.9, 's', 3.6, .2, .75), (19.5, 's', 3, .3, .5), (20.1, 's', 2.4, 1.8, .9), (20.6, 'w', 46.3, 22.4, .95), (20.8, 'w', 47.0, 21.75, .95), (21, 'w', 48.25, 20.7, .95), (21.25, 'w', 49.3, 17.5, .9), (21.5, 'w', 48.2, 13.5, .8), (22.2, 'c', 2.4, -1.2, .6), (23, 'c', 2, -1.5, .75), (23.8, 'c', 2.6, -1, .85), (24.6, 'c', 3.6, -.4, 1.3), (25.4, 'c', 6, 0, 2.3), (26.2, 'w', 17, 23.5, 4.2), (27, 'w', 17.5, 28, 7), (28, 'w', 18, 34, 11.5), (29, 'w', 18.5, 40, 17), (30, 'w', 19, 44, 23), (30.8, 'w', 19.3, 46, 27)]
 def _res(k):
     t, m, a, b, c = k
     if m == 'w': return t, (a, b, c)
@@ -181,7 +185,7 @@ def bake(J, sub=.15, n=NF, hair=True):
             elif t < T_TOSS: M[:3, 3], M[:3, :3] = can_in_hand(D)
             else: tau = t - T_TOSS; tf = (vtoss[2] + math.sqrt(vtoss[2] ** 2 + 19.6 * (pt[2] - .035))) / 9.8; c = min(tau, tf); M[:3, :3] = rot((1, .5, .1), 9 * c) @ Rk_t; M[:3, 3] = pt + vtoss * c + V(0, 0, -4.9 * c * c)
             T['can'][i, m] = M
-            if m == 1: T['root'][i], T['yaw'][i] = R0, yaw; f = face if 15.8 < t < 18.4 else chest; T['foc'][i] = np.linalg.norm(f - P); T['ev'][i] = np.interp(t, [k[0] for k in EVK], [k[1] for k in EVK]); T['sun'][i] = sun_dir(t); T['lens'][i] = 24 - 6.5 * float(ss(.6, 2.6, t)) + 21 * float(bump(t, 16.28, 16.58, 17.02, 17.22)) + 15 * float(bump(t, 17.55, 17.78, 18.05, 18.28)); v = (root(t + .02)[0] - root(t - .02)[0]) / .04; T['speed'][i] = np.linalg.norm(v)
+            if m == 1: T['root'][i], T['yaw'][i] = R0, yaw; f = face if 15.8 < t < 18.4 else chest; T['foc'][i] = np.linalg.norm(f - P); T['ev'][i] = np.interp(t, [k[0] for k in EVK], [k[1] for k in EVK]); T['sun'][i] = sun_dir(t); T['lens'][i] = 35 - 17.5 * float(ss(.9, 2.7, t)) + 21 * float(bump(t, 16.28, 16.58, 17.02, 17.22)) + 15 * float(bump(t, 17.55, 17.78, 18.05, 18.28)) + 7.5 * float(bump(t, 20.15, 20.45, 20.72, 21.0)); v = (root(t + .02)[0] - root(t - .02)[0]) / .04; T['speed'][i] = np.linalg.norm(v)
         dist += T['speed'][i] / FPS
         for k in 'RL':                                                          # wheels turn with the ground they cover
             for q in range(4): n_ = f'wh{q}{k}'; a = -dist / .038; A = np.eye(4); A[:3, :3] = Rx(a % (2 * math.pi)); o = J[n_]; A[:3, 3] = o - A[:3, :3] @ o; out[n_][i] = out['foot' + k][i] @ A
