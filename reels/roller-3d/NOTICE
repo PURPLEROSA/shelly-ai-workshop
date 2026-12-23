@@ -1,3 +1,6 @@
+src/lut.py, the glitter, shafts and glare in src/post.py and the files in vendor/logan (vehicle, crowd, palm and shoreline kits) come from
+logan-view, https://github.com/hoodini/logan-view, MIT License, Copyright (c) 2026 Yuval Avidani; full text in vendor/logan/LICENSE.
+
 Parts of src/bl.py (the NT shader-node helper and scatter()), the aerial-perspective idea in src/air.py, the AgX lattice export
 in src/lut.py and the structure of src/post.py (temporal clean-up along the known camera path, glare, grain) are adapted from
 squirrel-view-opus-5-6, https://github.com/Zambrini/squirrel-view-opus-5-6

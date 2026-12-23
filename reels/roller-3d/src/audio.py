@@ -36,7 +36,7 @@ jt = np.zeros(N); sx, sy = np.where(X < 6, 2.4, np.where((X > 34) & (Y > 30) & (
 for a in np.flatnonzero(np.diff(cell) != 0):
     t = a / SR; k = ground[a] * min(vv[a], 1.5) * (.9 if walk[a] > .5 else .16)
     if k > .02 and (walk[a] > .5 or tile[a] > .5): [put(jt, t + q * .078 / max(sp[a], 1.), bp(noise(900), 700, 3600) * env(900, .0004, .004), k * (.8 + .4 * g.random())) for q in range(4)]
-add('wheels', place(w + jt * 1.6, root + (0, 0, .1), 1.5, .8), .33, .25)
+add('wheels', place(w + jt * 1.6, root + (0, 0, .1), 1.5, .8), .22, .25)
 for t in np.concatenate([np.arange(.5, 4.4, .62), np.arange(5.4, 6.8, .5), np.arange(8.1, 10.4, .56), np.arange(18.7, 21., .55)]): n = int(.30 * SR); e = np.sin(np.pi * np.linspace(0, 1, n)) ** 1.5; add('push', place(hit(t, sweep(noise(n), np.linspace(1500, 3800, n), .7) * e), root, 1.5), .75, .2)
 put_ = lambda f, d, k=1.: np.sin(2 * np.pi * np.cumsum(f * (1 + 1.6 * np.exp(-np.arange(int(d * 4 * SR)) / SR / .012))) / SR) * env(int(d * 4 * SR), .001, d) * k
 add('land', place(hit(7.58, put_(74, .06, 1.) [:9000] + .7 * bp(noise(9000), 300, 2500) * env(9000, .0005, .018)[:9000]), root, 1.5), .75, .5); add('jumpwind', bp(noise(), 300, 1500) * bump(6.75, 7.1, 7.4, 7.62), .10)
@@ -78,7 +78,7 @@ for k, b in enumerate(BX):
     for t, v, j in landings(P[:, 2], .5):
         if t - q < .09: continue
         q = t; n = 9000; x = (bp(noise(n), 160, 900) * env(n, .001, .030) * 1.5 + bp(noise(n), 1200, 4200) * env(n, .0006, .012) * .7 + .5 * np.sin(2 * np.pi * g.uniform(130, 210) * np.arange(n) / SR) * env(n, .001, .03)) * min(abs(v) / 4, 1.2); a = int(t * SR); s = pan(x, P[j], t); box[a:a + n] += s[:max(0, min(n, N - a))]; nb_ += 1
-add('oranges', imp, .55, .5); add('boxes', box, .42, .6); add('swipe', hit(14.80, sweep(noise(14000), np.linspace(700, 2600, 14000), .7) * np.sin(np.pi * np.linspace(0, 1, 14000))), .6, .3)
+add('oranges', imp, .40, .5); add('boxes', box, .42, .6); add('swipe', hit(14.80, sweep(noise(14000), np.linspace(700, 2600, 14000), .7) * np.sin(np.pi * np.linspace(0, 1, 14000))), .6, .3)
 
 # ---------------------------------------------------------------- the can
 n = 6000; add('catch', hit(C.T_CATCH, bp(noise(n), 500, 3000) * env(n, .0005, .010) + .8 * put_(210, .035)[:n] + .4 * np.sin(2 * np.pi * 1870 * np.arange(n) / SR) * env(n, .0005, .02)), .45, .4); add('tab', hit(C.T_CRACK - .09, bp(noise(2400), 2500, 7000) * env(2400, .0003, .004)), .40, .2)
@@ -96,7 +96,7 @@ def engine(rpm, cyl=8): ph = np.cumsum(rpm / 60 * cyl / 2 / SR); s = sum(np.sin(
 r = at(np.clip(900 + 230 * (cv % 9.) + 45 * cv, 850, 4200)); r = np.convolve(r, np.ones(9000) / 9000, 'same'); add('cruiser', place(engine(r) * ss(20.0, 20.4, tt), cr_, 3.5, .9), .13, .2); pc = np.array([(C.car_x(t), 15, .6) for t in FR]); add('purple', place(engine(780 + 500 * bump(18.9, 19.3, 21., 22.), 6) * ss(18.6, 19.3, tt) * (1 - ss(23, 25, tt)), pc, 5., 1.1), .13, .3)
 sir = np.zeros(N)
 for t0, d in ((20.42, .55), (21.02, .55), (24.6, .5), (27.2, .6)): e = bump(t0, t0 + .04, t0 + d - .12, t0 + d); f = 520 + 1000 * ss(t0, t0 + d * .75, tt); sir += e * np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * .5 + e * np.sin(2 * np.pi * np.cumsum(f) / SR)
-add('siren', place(lp(hp(sir, 500), 3400), cr_, 6., .85), .10, 1.1); cs = np.linalg.norm(np.gradient(CAM, 1 / C.FPS, axis=0), axis=1); ws = at(np.convolve(np.pad(cs, 6, 'edge'), np.ones(13) / 13, 'valid')); add('wind', np.stack([sweep(noise(), 260 + 55 * ws, .8), sweep(noise(), 290 + 52 * ws, .8)], 1) * (np.clip(ws / 10, 0, 1.4) ** 1.4 * (1 - .75 * IN))[:, None], .55); add('trunkgrab', place(hit(C.T_GRAB, put_(120, .04)[:7000] + bp(noise(7000), 400, 2600) * env(7000, .0006, .012)), root, 1.5), .5, .3)
+add('siren', place(lp(hp(sir, 500), 3400), cr_, 6., .85), .10, 1.1); cs = np.linalg.norm(np.gradient(CAM, 1 / C.FPS, axis=0), axis=1); ws = at(np.convolve(np.pad(cs, 6, 'edge'), np.ones(13) / 13, 'valid')); add('wind', np.stack([sweep(noise(), 260 + 55 * ws, .8), sweep(noise(), 290 + 52 * ws, .8)], 1) * (np.clip(ws / 10, 0, 1.4) ** 1.4 * (1 - .75 * IN))[:, None], .38); add('trunkgrab', place(hit(C.T_GRAB, put_(120, .04)[:7000] + bp(noise(7000), 400, 2600) * env(7000, .0006, .012)), root, 1.5), .5, .3)
 fx = mix.copy(); fxr = room.copy()
 
 # ---------------------------------------------------------------- music: 120 beats a minute, fifteen bars; the drop is the sunset
@@ -135,7 +135,7 @@ for a in range(0, N, B // 2): c = open_[min(a, N - 1)]; H = 1 / np.sqrt(1 + (f_ 
 mus = mo[B // 2:B // 2 + N]
 def verb(x, d, pre=.012, tone=5200): n = int(d * 3 * SR); ir = np.stack([lp(noise(n), tone), lp(noise(n), tone)], 1) * np.exp(-np.arange(n) / SR / (d / 2.2))[:, None]; ir[:int(pre * SR)] = 0; ir /= np.sqrt((ir ** 2).sum(0)); return np.stack([fftconvolve(x[:, k], ir[:, k])[:N] for k in (0, 1)], 1)
 fxm = fx + verb(fxr * OUT[:, None], 1.0) * .30 + verb(fxr * IN[:, None], 1.5) * .55; musm = mus + verb(mus * np.interp(tt, [0, 30], [1, 1])[:, None], 1.8) * .16
-MG = float(sys.argv[2]) if len(sys.argv) > 2 else .62; out = fxm * 1.0 + musm * MG; out = hp(out.T, 28).T; fade = (1 - ss(29.35, 29.97, tt)) * ss(0, .03, tt); out *= fade[:, None]
+MG = float(sys.argv[2]) if len(sys.argv) > 2 else .74; out = fxm * 1.0 + musm * MG; out = hp(out.T, 28).T; fade = (1 - ss(29.35, 29.97, tt)) * ss(0, .03, tt); out *= fade[:, None]
 try: import pyloudnorm as pl; L0 = pl.Meter(SR).integrated_loudness(out); out *= 10 ** ((-14. - L0) / 20)
 except ImportError: L0 = 20 * np.log10(np.sqrt((out ** 2).mean())); out *= 10 ** ((-17. - L0) / 20)
 pk = np.abs(out).max(1); a = np.minimum(1, .84 / np.maximum(np.max(np.stack([np.roll(pk, k) for k in range(-240, 241, 24)]), 0), 1e-6)); a = np.minimum(a, np.convolve(a, np.hanning(960) / np.hanning(960).sum(), 'same')); out *= a[:, None]; out = np.clip(np.tanh(out * 1.02) if np.abs(out).max() > 1 else out, -.89, .89)

@@ -1,0 +1,10 @@
+bpy==5.3.1
+numpy
+scipy
+numba
+scikit-image
+opencv-python-headless
+OpenEXR
+Pillow
+opencolorio
+pyloudnorm
