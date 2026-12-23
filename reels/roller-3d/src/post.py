@@ -39,7 +39,7 @@ def split(c, m):
 def hg(c, g): return (1 - g * g) / (1 + g * g - 2 * g * c) ** 1.5
 KT = [0, 6, 13.5, 19.6, 24, 30]
 def key(*v): return lambda t: np.array([np.interp(t, KT, k) for k in zip(*v)], F32)
-AMB = key((.40, .46, .56), (.42, .50, .62), (.42, .50, .62), (.20, .12, .17), (.19, .10, .15), (.18, .08, .13)); SUNC = key((1.6, 1.32, .98), (1.6, 1.42, 1.15), (1.6, 1.45, 1.2), (2.1, 1.05, .52), (2.2, .98, .42), (2.3, .88, .34)); THICK = key((2.6,), (1.8,), (1.6,), (3.4,), (3.6,), (3.8,)); GLOW = key((1.,), (1.,), (1.,), (.50,), (.42,), (.36,))
+AMB = key((.40, .46, .56), (.42, .50, .62), (.42, .50, .62), (.20, .12, .17), (.19, .10, .15), (.18, .08, .13)); SUNC = key((1.6, 1.32, .98), (1.6, 1.42, 1.15), (1.6, 1.45, 1.2), (2.1, 1.05, .52), (2.2, .98, .42), (2.3, .88, .34)); THICK = key((2.6,), (1.8,), (1.6,), (3.4,), (3.4,), (2.7,)); GLOW = key((1.,), (1.,), (1.,), (.50,), (.42,), (.20,))
 def indoors(i): x, y, z = EYE[i, 1]; return float(ss(33.8, 34.6, x) * ss(68.4, 67.6, x) * ss(29.4, 30.6, y) * ss(74.6, 73.4, y) * (z < 7))
 def project(i, v, w, h):
     q = v @ ROT[i, 1]; k = LENS[i] / 36 * w
@@ -112,7 +112,7 @@ def look(x, t):
     """Quiet split tone: teal-leaning shade by day, magenta-violet shade and warm light towards sunset."""
     l = x.mean(-1, keepdims=True); k = float(ss(18.6, 21, t)); sh = np.array([-.006, .002, .010], F32) * (1 - k) + np.array([.010, -.006, .016], F32) * k; hl = np.array([.012, .004, -.012], F32) * (1 - k) + np.array([.022, .002, -.016], F32) * k; x = x + sh * (1 - l) ** 2 * 1.4 + hl * l; g = x.mean(-1, keepdims=True); return g + (x - g) * (1.12 + .10 * k)
 def finish(d, i, clean=True):
-    t = i / FPS; c, m = temporal(d, i) if clean else load(d, i); c, sky, dd = air(c, m, i); p, seen = sun_seen(m, i); f = project(i, SUN[i], 10, 10)[1]; c = glitter(c, m, dd, i); c = shafts(c, sky, i, p, f); c = glare(c); c = ghosts(c, i, p, seen); c = c * F32(2. ** (EV[i] - .22 * float(ss(20.5, 23, t))))
+    t = i / FPS; c, m = temporal(d, i) if clean else load(d, i); c, sky, dd = air(c, m, i); p, seen = sun_seen(m, i); f = project(i, SUN[i], 10, 10)[1]; c = glitter(c, m, dd, i); c = shafts(c, sky, i, p, f); c = glare(c); c = ghosts(c, i, p, seen); c = c * F32(2. ** (EV[i] - .22 * float(ss(20.5, 23, t)) - .30 * float(ss(26.2, 28.6, t))))
     if c.shape[1] != OW: s = np.log2(np.maximum(c, 1e-5)); s = cv2.resize(s, (OW, OH), interpolation=cv2.INTER_LANCZOS4); s = s + .55 * (s - cv2.GaussianBlur(s, (0, 0), 1.25)).clip(-.5, .5); c = 2. ** s
     x = agx(np.ascontiguousarray((fringe(c) * VIG).astype(F32)), LUT, float(AG['lo']), float(AG['hi'])); x = look(x, t); g = np.random.default_rng(i); n = np.roll(GR[i % 4][::g.choice([1, -1]), ::g.choice([1, -1])], (int(g.integers(OH)), int(g.integers(OW))), (0, 1)); l = x.mean(-1, keepdims=True).clip(0, 1); x = x + n * (.003 + .010 * np.sqrt(l) * (1 - .75 * l)); x = x * float(1 - ss(29.55, 29.93, t)); return (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)
 def job(a):
