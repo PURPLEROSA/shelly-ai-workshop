@@ -54,8 +54,9 @@ def sun_seen(m, i):
     if p is None: return p, 0.
     x, y = p; r = max(3., .55 / 57.3 * LENS[i] / 36 * w * 1.3); X, Y = np.meshgrid(np.linspace(-r, r, 11), np.linspace(-r, r, 11)); k = X ** 2 + Y ** 2 <= r * r; X, Y = X[k] + x, Y[k] + y; inb = (X >= 0) & (X < w) & (Y >= 0) & (Y < h); v = np.zeros(len(X)); v[inb] = m[Y[inb].astype(int), X[inb].astype(int)] > .9995; return p, float(v.mean())
 def shafts(c, sky, i, p, f):
+    """Light spilling from the sun through gaps. Held back while the camera is at her face (22-24 s), so the veil does not wash it out."""
     if p is None: return c
-    t = i / FPS; k = float(ss(.02, .45, f)) * (1 - .9 * indoors(i)); h, w = sky.shape; hh, ww = h // 4, w // 4; s = cv2.resize(sky, (ww, hh), interpolation=cv2.INTER_AREA); y, x = np.mgrid[0:hh, 0:ww].astype(F32); X, Y = p[0] / 4, p[1] / 4; off = np.hypot(max(0, -p[0], p[0] - w), max(0, -p[1], p[1] - h)) / w; k *= float(np.exp(-(off / .25) ** 2))
+    t = i / FPS; k = float(ss(.02, .45, f)) * (1 - .9 * indoors(i)) * (1 - .55 * float(ss(21.7, 22.5, t) * ss(24.4, 23.6, t))); h, w = sky.shape; hh, ww = h // 4, w // 4; s = cv2.resize(sky, (ww, hh), interpolation=cv2.INTER_AREA); y, x = np.mgrid[0:hh, 0:ww].astype(F32); X, Y = p[0] / 4, p[1] / 4; off = np.hypot(max(0, -p[0], p[0] - w), max(0, -p[1], p[1] - h)) / w; k *= float(np.exp(-(off / .25) ** 2))
     if k < .01: return c
     r = np.hypot(x - X, y - Y) / ww; a = s * (np.exp(-(r / .05) ** 2) + .22 * np.exp(-(r / .20) ** 2))
     for step in (.012, .05, .19):

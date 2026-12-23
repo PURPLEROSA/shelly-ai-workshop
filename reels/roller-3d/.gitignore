@@ -3,3 +3,5 @@ __pycache__
 *.blend1
 # the 97 MB master is rebuilt by make.sh; roller-3d-share.mp4 is the light copy
 /roller-3d.mp4
+# version 2 carries a real person's likeness: it stays local unless she says otherwise
+/roller-3d-v2*.mp4
