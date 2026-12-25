@@ -4,7 +4,7 @@ CROWD = [('dude_phone', (4.6, 1.6), 97), ('girl_cheer', (5.3, -.6), 85), ('girl_
 def plastic(name, col): return simple(name, col, .34, bump=.00012, scale=900., **{'Coat Weight': .25, 'Coat Roughness': .2, 'Subsurface Weight': .08, 'Subsurface Scale': .01})
 def ice():
     m, t = material('ice')
-    if t: o = t.n('ShaderNodeTexCoord').outputs['Object']; n = t.noise(o, 60., 4, .6); fr = t.rng(t.noise(o, 26., 3, .55), .42, .66); t.out(t.pbr((.90, .96, 1.), t.rng(n, .35, .7, .04, .25), 0., Normal=t.bump(t.noise(o, 38., 3), .0025, .6), **{'Transmission Weight': t.rng(fr, 0, 1, .90, .30), 'IOR': 1.31, 'Subsurface Weight': .5, 'Subsurface Scale': .01}))
+    if t: o = t.n('ShaderNodeTexCoord').outputs['Object']; n = t.noise(o, 60., 4, .6); fr = t.rng(t.noise(o, 26., 3, .55), .42, .66); t.out(t.pbr((.93, .97, 1.), t.rng(n, .35, .7, .06, .28), 0., Normal=t.bump(t.noise(o, 38., 3), .0025, .6), **{'Transmission Weight': t.rng(fr, 0, 1, .60, .15), 'IOR': 1.31, 'Subsurface Weight': .7, 'Subsurface Scale': .02, 'Emission Color': (.80, .90, 1., 1), 'Emission Strength': .055}))
     return m
 def pop(col, name):
     m, t = material(name)
