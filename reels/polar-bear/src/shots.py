@@ -28,7 +28,9 @@ ts = np.arange(-1, 50) / MO.FPS; C_ = CM.face_camera(ts) if FACE else CM.cameras
 for c in CS:
     d = C_[c]; cd = bpy.data.cameras.new(f'k{c}'); o = obj(cd, f'k{c}'); M = np.tile(np.eye(4), (len(ts), 1, 1)); M[:, :3, :3] = PL_[:3, :3] @ d['R']; M[:, :3, 3] = d['p'] @ PL_[:3, :3].T + BX; P.key.__func__(type('q', (), dict(f0=I0, fr=np.arange(-1, 50)))(), o, M); cd.sensor_width = 36; cd.sensor_fit = 'HORIZONTAL'; cd.clip_start = .012; cd.clip_end = 30000; bake(cd, 'lens', d['lens'], I0 + np.arange(-1, 50)); cd.dof.use_dof = True; cd.dof.aperture_fstop = d['fst']; bake(cd, 'dof.focus_distance', d['foc'], I0 + np.arange(-1, 50)); cam[c] = (o, M, d)
 def full(d): M = np.tile(np.eye(4), (len(ts), 1, 1)); M[:, :3, :3] = PL_[:3, :3] @ d['R']; M[:, :3, 3] = d['p'] @ PL_[:3, :3].T + BX; return M
-np.savez(f'{OUT}/cams%s.npz' % ('0' if FACE else ''), I0=I0, **{f'{k}{c}': v for c, d in C_.items() for k, v in (('M', full(d)[1:]), ('L', d['lens'][1:]), ('ev', d['ev']))})
+def seen(d): q = np.einsum('nji,nj->ni', d['R'], (Q_.at('hip', ts) + np.array([0, 0, .28])) - d['p']); z = np.maximum(-q[:, 2], .05); return np.stack([.5 + q[:, 0] / z * d['lens'] / 36, .5 - q[:, 1] / z * d['lens'] / 36 * W_ / H_], 1)[1:]                 # where the bear stands in the picture
+Q_ = CM.Act(MO.face_idle) if FACE else CM.Act()
+np.savez(f'{OUT}/cams%s.npz' % ('0' if FACE else ''), I0=I0, **{f'box{c}': seen(d) for c, d in C_.items()}, **{f'{k}{c}': v for c, d in C_.items() for k, v in (('M', full(d)[1:]), ('L', d['lens'][1:]), ('ev', d['ev']))})
 def lamp(n, size, col, coll): L = bpy.data.lights.new(n, 'AREA'); L.size = size; L.color = col; o = obj(L, n); o.visible_camera = False; o.light_linking.receiver_collection = coll; return o
 KEY, FILL, SPARK = lamp('key', 1.8, (1., .96, .92), co), lamp('fil', 1.6, (.80, .84, 1.), co), lamp('spark', .8, (1., .95, .88), ec)
 def light(c, i):

@@ -22,7 +22,7 @@ def cameras(t, A=None):
     # 2  low angle: a camera left on the ground; the bear goes over it
     p = V(-1.02 + 0 * t, .55 + 0 * t, .16 + 0 * t); h = hip(.05); a = V(.05 + 0 * t, h[:, 1], h[:, 2] + .20 + .22 * st(.4, .9, t) * st(1.6, 1.2, t)); put(2, 'LOW ANGLE', p, a, 25, 5.6, card=.7)
     # 3  top shot: straight down, sun to the top of the frame, so the shadow slides out from under the wheels and comes back
-    p = V(-1.25 + 0 * t, .74 * y, 8.8 + 0 * t); R = np.tile(np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]).T, (len(t), 1, 1)); r_ = np.radians(K(t, (0, -7), (2, 7), sm=.1)[:, 0]); R = np.stack([Rz(q) for q in r_]) @ R; put(3, 'TOP SHOT', p, p - V(0, 0, 10. + 0 * t), 56, 8., R=R, foc=7.2, card=.8)
+    p = V(-1.25 + 0 * t, .74 * y, 8.8 + 0 * t); R = np.tile(np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]).T, (len(t), 1, 1)); r_ = np.radians(K(t, (0, -7), (2, 7), sm=.1)[:, 0]); R = np.stack([Rz(q) for q in r_]) @ R; put(3, 'TOP SHOT', p, p - V(0, 0, 10. + 0 * t), 66, 8., R=R, foc=7.2, card=.8)
     # 4  dutch angle: the horizon gives up
     q = K(t, (0, 0), (2, 1), sm=.2)[:, 0]; p = V(-3.0 + .25 * q, 2.7 + .5 * q, .60 + 0 * t) + N_(t, 2.) * .015; h = hip(.07); a = V(.0 + 0 * t, h[:, 1] * .93, h[:, 2] + .34); put(4, 'DUTCH ANGLE', p, a, 30, 4., 17 + 9 * q)
     # 5  rack focus: ice pop first, then the bear

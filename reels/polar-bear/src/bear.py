@@ -33,7 +33,7 @@ hv, hf, hn = surf(headw, HC - (.25, .28, .34), HC + (.25, .42, .22), .0030); R.u
 # ------------------------------------------------------------------ bare parts of the face
 def dist_head(P): return headw(P)
 p = toH(hv)
-z = p[:, 2] - lipline(p[:, 1]); zl = np.where(z > 0, z * 1.55, -z * (1.25 - .75 * st(.165, .205, p[:, 1]))); mouthy = np.clip(st(.0050, .0030, zl + .0042 * st(.175, .105, p[:, 1])) * st(.100, .118, p[:, 1]), 0, 1)                       # a thin dark edge above, the whole lower lip below; mouthy = np.maximum(mouthy, st(.0040, .0022, np.abs(p[:, 0])) * (p[:, 1] > .24) * (p[:, 2] < -.03) * (z > -.002))
+z = p[:, 2] - lipline(p[:, 1]); zl = np.where(z > 0, z * 1.55, -z * (1.15 - .65 * st(.112, .150, p[:, 1]))); mouthy = np.clip(st(.0050, .0030, zl + .0042 * st(.175, .105, p[:, 1])) * st(.100, .118, p[:, 1]), 0, 1)                       # a thin dark edge above, the whole lower lip below; mouthy = np.maximum(mouthy, st(.0040, .0022, np.abs(p[:, 0])) * (p[:, 1] > .24) * (p[:, 2] < -.03) * (z > -.002))
 rim = np.zeros(len(p))
 for s in (-1, 1): q = (p - EYE * (s, 1, 1)) @ (Rz(s * -.55) @ Ry(s * .22)); rim = np.maximum(rim, st(1.32, 1.12, np.linalg.norm(q / (.0152, .02, .0120), axis=1)))
 nose_c = np.array([0, .272, -.018]); nosey = st(.031, .0255, np.linalg.norm((p - nose_c) * (1, 1.0, 1.25), axis=1)) * st(-.050, -.042, p[:, 2])

@@ -54,7 +54,7 @@ def furmat(name, warm=0., hi=1.):
 def skinmat():
     m, t = material('pb_skin')
     if t:
-        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, (.42, .36, .29, 1), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), (.32,) * 3 + (1,)), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, .35), 'Coat Roughness': .22}))
+        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, (.42, .36, .29, 1), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), t.mix(mo, (.32,) * 3 + (1,), (.58,) * 3 + (1,))), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, t.m('SUBTRACT', .35, t.mul(mo, .27))), 'Coat Roughness': .22}))
     return m
 def bear(b=None):
     b = np.load(BB + '/bear.npz') if b is None else b; O = []; add = O.append
