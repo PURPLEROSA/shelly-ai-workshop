@@ -23,6 +23,7 @@ for o in bpy.data.objects:                                                      
     if o.name.startswith(('car', 'van', 'bus', 'suv', 'truck')) and -9 < (PL_[:3, :3].T @ (np.array(o.matrix_world.translation[:]) - BX))[1] < 9: pass
 for o in bpy.data.objects:                                                                # the sun reaches the track: palms and lamps throw no shadow on it
     if o.name.startswith(('palm', 'tallpalm', 'street', 'lamp')): o.visible_shadow = False
+for i, o in enumerate([o for o in bpy.data.objects if o.name.startswith('pp') and o.type == 'MESH' and o.data.name.startswith('pp_surfer_stand')]): o.data = F_.W.crowd.me[('girl_phone', 'dude_phone', 'girl_talk')[i % 3]]     # the wetsuits stand too stiffly for this many lenses
 for n, l, a in props.CROWD: q = w3((l[0], l[1], 0)); F_.W.crowd.stand(n, q[0], q[1], G_, YAW + math.radians(a))
 ts = np.arange(-1, 50) / MO.FPS; C_ = CM.face_camera(ts) if FACE else CM.cameras(ts); cam = {}
 for c in CS:

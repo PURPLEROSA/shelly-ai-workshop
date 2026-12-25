@@ -1,6 +1,6 @@
 """What the bear jumps over, and who is watching."""
 from bearrig import *; import world as W
-CROWD = [('dude_phone', (4.6, 1.6), 97), ('girl_cheer', (5.3, -.6), 85), ('girl_phone', (4.9, 4.4), 120), ('surfer_stand', (5.4, -3.2), 60), ('dude_cheer', (-6.2, -5.2), -60), ('girl_phone', (-5.6, -7.5), -40), ('tourist_stand', (5.2, 8.6), 140), ('lady_stand', (-6.4, 8.2), -130)]              # track space, and which way they face
+CROWD = [('dude_phone', (4.6, 1.6), 97), ('girl_cheer', (5.3, -.6), 85), ('girl_phone', (4.9, 4.4), 120), ('dude_cheer', (5.4, -3.2), 60), ('dude_cheer', (-6.2, -5.2), -60), ('girl_phone', (-5.6, -7.5), -40), ('tourist_stand', (5.2, 8.6), 140), ('lady_stand', (-6.4, 8.2), -130)]              # track space, and which way they face
 def plastic(name, col): return simple(name, col, .34, bump=.00012, scale=900., **{'Coat Weight': .25, 'Coat Roughness': .2, 'Subsurface Weight': .08, 'Subsurface Scale': .01})
 def ice():
     m, t = material('ice')

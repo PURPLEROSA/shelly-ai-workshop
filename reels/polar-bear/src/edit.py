@@ -21,22 +21,22 @@ def PM(T):
 ease = lambda x: 1 - (1 - np.clip(x, 0, 1)) ** 3
 def back(x): x = np.clip(x, 0, 1) - 1; return 1 + 2.6 * x ** 3 + 1.6 * x ** 2                                    # overshoots a little, then sits
 T = {n: rd(f'{TI}/{n}.png') for n in ['hook1', 'hook2', 'cells', 'band'] + [f'n{k:02d}' for k in range(1, 13)]}
-CW, CH = 360, 480; crop = {}
+CW, CH = 360, 400; RY = (0, 400, 1120, 1520); crop = {}                             # four rows, and a gap in the middle for the question
 Z = np.load(X + '/cams.npz') if os.path.exists(X + '/cams.npz') else None
 def window(c):
-    """A 3:4 window for the small picture that keeps the bear in the middle, moving as little as it can."""
-    y = np.full(NJ, 240.) if Z is None or f'box{c}' not in Z else np.clip(Z[f'box{c}'][:, 1] * H - 720, 0, H - 1440); k = np.ones(15) / 15; return np.convolve(np.pad(y, 7, 'edge'), k, 'valid')
+    """A 9:10 window for the small picture that keeps the bear in the middle, moving as little as it can."""
+    b = np.full(NJ, .5) if Z is None or f'box{c}' not in Z else Z[f'box{c}'][:NJ, 1]; b = np.where((b < .1) | (b > .75), {7: .42, 12: .46}.get(c, .45), b); y = np.clip(b * H - 600, 0, H - 1200); k = np.ones(15) / 15; return np.convolve(np.pad(y, 7, 'edge'), k, 'valid')
 crop = {c: window(c) for c in range(1, 13)}
 def grid(f, k):
     I = np.zeros((H, W, 3), np.float32) + (46, 14, 40)
     for c in range(1, 13):
         n = k - (c - 1); s = float(back((n + 1) / 6)) if n < 6 else 1.
         if n < 0: continue
-        P = pic(c, f); y = int(round(crop[c][f])); q = cv2.resize(P[y:y + 1440], (CW, CH), interpolation=cv2.INTER_AREA); x0, y0 = (c - 1) % 3 * CW, (c - 1) // 3 * CH
+        P = pic(c, f); y = int(round(crop[c][f])); q = cv2.resize(P[y:y + 1200], (CW, CH), interpolation=cv2.INTER_AREA); x0, y0 = (c - 1) % 3 * CW, RY[(c - 1) // 3]
         if s < .999: w, h = max(2, int(CW * min(s, 1))), max(2, int(CH * min(s, 1))); q = cv2.resize(q, (w, h), interpolation=cv2.INTER_AREA); I[y0 + (CH - h) // 2:y0 + (CH - h) // 2 + h, x0 + (CW - w) // 2:x0 + (CW - w) // 2 + w] = q
         else: I[y0:y0 + CH, x0:x0 + CW] = q
     for v in (CW, 2 * CW): I[:, v - 2:v + 2] = (46, 14, 40)
-    for v in (CH, 2 * CH, 3 * CH): I[v - 2:v + 2] = (46, 14, 40)
+    for v in (400, 1520): I[v - 2:v + 2] = (46, 14, 40)
     return I
 def frame(n):
     b, f = divmod(n, NJ)
