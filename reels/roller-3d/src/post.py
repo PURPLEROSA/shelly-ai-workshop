@@ -1,7 +1,7 @@
 """python post.py EXRDIR OUTDIR [first last step] [procs]    Linear frames -> finished 1080p pictures.
 Temporal clean-up along the known camera path, haze from distance, sun disc, shafts, glare, lens ghosts, exposure, AgX, enlargement, grain."""
 import sys, os, numpy as np, cv2, OpenEXR, numba as nb
-F32 = np.float32; HERE = os.path.dirname(os.path.abspath(__file__)); B = os.environ.get('BUILD', os.path.join(os.path.dirname(HERE), 'build')); T = dict(np.load(B + '/track.npz')); AG = np.load(B + '/agx.npz'); FPS = 30; NF = len(T['ev']); EYE, ROT, LENS, SUN, EV = T['cam'], T['crot'], T['lens'], T['sun'], T['ev']; OW, OH = 1920, 1080; FAR = 20000.
+F32 = np.float32; HERE = os.path.dirname(os.path.abspath(__file__)); B = os.environ.get('BUILD', os.path.join(os.path.dirname(HERE), 'build')); T = dict(np.load(B + '/track.npz')); AG = np.load(B + '/agx.npz'); FPS = 30; NF = len(T['ev']); EYE, ROT, LENS, SUN, EV = T['cam'], T['crot'], T['lens'], T['sun'], T['ev']; OW, OH = 1920, 1080; FAR = 20000.; SKYTINT = 1.                       # 0 when the renderer has already coloured the sky
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 STORE = {}
 def load(d, i):
@@ -46,7 +46,7 @@ def project(i, v, w, h):
     return (None if q[2] > -.02 else (q[0] / -q[2] * k + w / 2, h / 2 - q[1] / -q[2] * k)), -q[2]
 def air(c, m, i):
     t = i / FPS; h, w = m.shape; R = ROT[i, 1].astype(F32); r = cam_rays(i, w, h); r /= np.linalg.norm(r, axis=-1, keepdims=True); d = r @ R.T; sky, dist = split(c, m); far = sky[..., None]; dz = d[..., 2]; H = 90.; b = THICK(t)[0] * 1e-4 * (1 - .93 * indoors(i)); z0 = max(EYE[i, 1, 2], 0); q = np.where(np.abs(dz) < 1e-4, 1e-4, dz) * dist / H; tau = b * np.exp(-z0 / H) * dist * np.where(np.abs(q) < 1e-3, 1, (1 - np.exp(-np.clip(q, -30, 30))) / np.where(q == 0, 1, q)); tau = np.minimum(tau, 1.2); ts = b * H * 3.0 * np.exp(-np.maximum(dz, 0) * 7); tr = (np.exp(-tau) * (1 - sky) + np.exp(-ts) * sky)[..., None].astype(F32)
-    s = SUN[i].astype(F32); cs = d @ s; sc = SUNC(t); lit = AMB(t) + sc * GLOW(t) * (.045 * hg(cs, .70) + .02 * hg(cs, .2))[..., None]; ang = np.degrees(np.arccos(np.clip(cs, -1, 1))); low = float(ss(16, 4, np.degrees(np.arcsin(s[2])))); disc = (sky * (1 - ss(.38, .62, ang)))[..., None]; k = float(ss(18.4, 21.5, t)); c = c * (1 - far * k) + far * k * c * (np.stack([np.interp(dz, (0, .10, .28, .7), v) for v in ((1.02, .96, .74, .50), (.60, .50, .40, .36), (.34, .52, .72, .86))], -1).astype(F32)); c = c * tr + lit * (1 - tr) + disc * sc * (150. - 60 * low)
+    s = SUN[i].astype(F32); cs = d @ s; sc = SUNC(t); lit = AMB(t) + sc * GLOW(t) * (.045 * hg(cs, .70) + .02 * hg(cs, .2))[..., None]; ang = np.degrees(np.arccos(np.clip(cs, -1, 1))); low = float(ss(16, 4, np.degrees(np.arcsin(s[2])))); disc = (sky * (1 - ss(.38, .62, ang)))[..., None]; k = float(ss(18.4, 21.5, t)) * SKYTINT; c = c * (1 - far * k) + far * k * c * (np.stack([np.interp(dz, (0, .10, .28, .7), v) for v in ((1.02, .96, .74, .50), (.60, .50, .40, .36), (.34, .52, .72, .86))], -1).astype(F32)); c = c * tr + lit * (1 - tr) + disc * sc * (150. - 60 * low)
     near = (np.exp(-(ang / 5.) ** 2) * .30 + np.exp(-(ang / 16.) ** 2) * .10)[..., None] * far; return (c + near * sc * GLOW(t) ** 1.5).astype(F32), sky, d
 def sun_seen(m, i):
     """Share of the sun's disc not hidden by leaves, people, walls or the frame edge."""

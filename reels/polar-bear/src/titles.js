@@ -1,0 +1,23 @@
+// node titles.js OUTDIR [he|en]   Every caption of the reel as a transparent 1080x1920 picture. Rubik (SIL OFL) from build/fonts.
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const [out, lang = 'he'] = process.argv.slice(2), F = path.join(__dirname, '../build/fonts'), he = lang === 'he'; fs.mkdirSync(out, { recursive: true });
+const NAMES = ['TRACKING SHOT', 'LOW ANGLE', 'TOP SHOT', 'DUTCH ANGLE', 'RACK FOCUS', 'SILHOUETTE', 'CRASH ZOOM', 'SKATE CAM', 'DOLLY ZOOM', '360° ORBIT', 'FPV DRONE', 'POV'];
+const HE = ['המצלמה בורחת לפניו', 'מצלמה על הרצפה', 'ישר מלמעלה', 'אופק עקום', 'הפוקוס קופץ', 'מול השמש', 'זום לפרצוף', 'מצלמה על הסקט', 'הרקע בורח', 'סיבוב שלם', 'רחפן מתחת לידיים', 'מהראש של הדב'];
+const EN = ['running ahead of him', 'left on the ground', 'straight down', 'crooked on purpose', 'focus jumps too', 'into the sun', 'straight to the face', 'bolted to the boot', 'the street runs away', 'all the way round', 'under the arms', 'from the bear’s head'];
+const T = he ? { h1: 'אותה קפיצה.', h2: '12 סרטים שונים.', q: 'איזה מספר<br>הכי קולנוע?', c: 'הכול תלת־ממד. בלי מחולל וידאו.' } : { h1: 'Same jump.', h2: '12 different movies.', q: 'Which number<br>is pure cinema?', c: 'All 3D. No video generator.' };
+const face = [900, 700, 500].flatMap(w => ['normal', 'italic'].flatMap(s => ['hebrew', 'latin'].map(u => `@font-face{font-family:R;font-weight:${w};font-style:${s};src:url(data:font/woff2;base64,${fs.readFileSync(`${F}/rubik-${u}-${w}-${s}.woff2`).toString('base64')});unicode-range:${u === 'hebrew' ? 'U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F' : 'U+0000-0589,U+2010-2027,U+2032-206F,U+2122'}}`))).join('');
+const css = `${face}*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;font-family:R;color:#fff;background:transparent;position:relative;overflow:hidden}
+.sh{text-shadow:0 2px 6px rgba(40,8,50,.45),0 8px 40px rgba(40,8,50,.40)}
+.tag{position:absolute;left:64px;top:232px;direction:ltr}.num{font-weight:900;font-style:italic;font-size:236px;line-height:.80;letter-spacing:-10px;margin-left:-6px}.name{font-weight:900;font-style:italic;font-size:68px;line-height:1;margin-top:26px;letter-spacing:-.5px}.sub{font-weight:500;font-size:42px;margin-top:14px;direction:${he ? 'rtl' : 'ltr'};text-align:left}
+.dots{display:flex;gap:10px;margin-top:30px}.dots i{width:34px;height:8px;border-radius:4px;background:rgba(255,255,255,.38)}.dots i.on{background:#FF9CC2}.dots i.now{background:#FF4D8D;width:62px}
+.hook{position:absolute;left:0;right:0;top:1190px;text-align:center;direction:${he ? 'rtl' : 'ltr'};font-weight:900;line-height:1.04}.hook .a{font-size:${he ? 118 : 118}px}.hook .b{font-size:${he ? 118 : 96}px;color:#FFB3D0;margin-top:6px}
+.band{position:absolute;left:0;right:0;top:812px;height:296px;background:#FFC4DA;color:#3B0A2A;text-align:center;direction:${he ? 'rtl' : 'ltr'};display:flex;flex-direction:column;justify-content:center;box-shadow:0 0 60px rgba(40,8,50,.45)}.band .q{font-weight:900;font-size:98px;line-height:1.0;letter-spacing:-1px}.band .c{font-weight:700;font-size:35px;margin-top:20px;direction:ltr}
+.cell{position:absolute;font-weight:900;font-style:italic;font-size:86px;line-height:1;direction:ltr}`;
+const page_ = b => `<!doctype html><meta charset=utf-8><style>${css}</style><body>${b}</body>`, dots = k => `<div class=dots>${NAMES.map((_, i) => `<i class="${i < k ? 'on' : i === k ? 'now' : ''}"></i>`).join('')}</div>`;
+(async () => {
+  const br = await chromium.launch(), p = await br.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 }), shot = async (n, h) => { await p.setContent(page_(h)); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(60); await p.screenshot({ path: `${out}/${n}.png`, omitBackground: true }); };
+  await shot('hook1', `<div class="hook sh"><div class=a>${T.h1}</div><div class=b style="visibility:hidden">${T.h2}</div></div>`); await shot('hook2', `<div class="hook sh"><div class=a>${T.h1}</div><div class=b>${T.h2}</div></div>`);
+  for (let k = 0; k < 12; k++) await shot('n' + String(k + 1).padStart(2, '0'), `<div class="tag sh"><div class=num>${k + 1}</div><div class=name>${NAMES[k]}</div><div class=sub>${(he ? HE : EN)[k]}</div>${dots(k)}</div>`);
+  await shot('cells', NAMES.map((_, k) => `<div class="cell sh" style="left:${(k % 3) * 360 + 20}px;top:${Math.floor(k / 3) * 480 + (k > 5 && k < 9 ? 160 : 18)}px">${k + 1}</div>`).join('')); await shot('band', `<div class=band><div class=q>${T.q.replace('<br>', ' ')}</div><div class=c>Shelly Or Gisser · SHOTCALLER · Blender + Claude</div></div>`);
+  await br.close();
+})();

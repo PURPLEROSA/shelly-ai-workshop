@@ -54,11 +54,11 @@ def furmat(name, warm=0., hi=1.):
 def skinmat():
     m, t = material('pb_skin')
     if t:
-        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.ob(); c = t.mix(b, (.42, .36, .29, 1), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), (.32,) * 3 + (1,)), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, .35), 'Coat Roughness': .22}))
+        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, (.42, .36, .29, 1), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), (.32,) * 3 + (1,)), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, .35), 'Coat Roughness': .22}))
     return m
-def bear():
-    b = np.load(BB + '/bear.npz'); O = []; add = O.append
-    add(obj(mesh('bear_body', b['body_v'], b['body_f'], mats=skinmat(), normals=b['body_n'], attrs=dict(bare=np.zeros(len(b['body_v'])), mouth=np.zeros(len(b['body_v'])))))); add(obj(mesh('bear_head', b['head_v'], b['head_f'], mats=skinmat(), normals=b['head_n'], attrs=dict(bare=b['head_bare'], mouth=b['head_mouth']))))
+def bear(b=None):
+    b = np.load(BB + '/bear.npz') if b is None else b; O = []; add = O.append
+    add(obj(mesh('bear_body', b['body_v'], b['body_f'], mats=skinmat(), attrs=dict(bare=np.zeros(len(b['body_v'])), mouth=np.zeros(len(b['body_v'])), rest=b['body_v'])))); add(obj(mesh('bear_head', b['head_v'], b['head_f'], mats=skinmat(), attrs=dict(bare=b['head_bare'], mouth=b['head_mouth'], rest=b['head_v']))))
     m, t = material('pb_nose')
     if t: o = t.ob(); v = t.voro(o, 520., 'DISTANCE_TO_EDGE'); t.out(t.pbr((.012, .011, .012), t.rng(v, 0, .3, .42, .24), 0., Normal=t.bump(t.rng(v, 0, .22), .00035, .6), **{'Coat Weight': .35, 'Coat Roughness': .28}))
     add(obj(mesh('bear_nose', b['nose_v'], b['nose_f'], mats=m, normals=b['nose_n'])));
