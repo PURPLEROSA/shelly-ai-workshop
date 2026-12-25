@@ -111,11 +111,11 @@ def fatmask(P):
     """Where the flesh is loose: belly, rump, thighs, chest; nothing on the head, hands and shins."""
     e = lambda c, r: np.exp(-np.maximum((((P - np.array(c)) / np.array(r)) ** 2).sum(1), 0)); return np.clip(1.0 * e((.01, .16, 1.17), (.26, .22, .20)) + .8 * e((0, -.33, 1.05), (.25, .16, .18)) + .5 * e((.21, .10, .92), (.14, .16, .16)) + .5 * e((-.25, -.02, .92), (.14, .16, .16)) + .45 * e((.03, .26, 1.47), (.22, .14, .13)) + .3 * e((.40, .10, 1.60), (.12, .10, .10)) + .3 * e((-.35, .14, 1.66), (.12, .10, .10)), 0, 1).astype(F)
 def face_idle(t):
-    """Two seconds before the jump: it looks at the sea, then slowly at you, and blinks. Not impressed."""
+    """Two seconds before the jump: it looks at the sea, then slowly at you, and blinks once, dry. Never in profile: a shut lid seen from the side is a ball."""
     t = np.atleast_1d(np.asarray(t, float)); o = perf(np.full(len(t), -1.0)); o['t'] = t; n = np.ones(len(t)); o['pos'] = np.stack([.012 * np.sin(1.6 * t), .02 * np.sin(1.1 * t + 1), HM[2] + .07 + .008 * np.sin(2 * np.pi * .42 * t)], -1)
     o['pelvis'] = np.stack([-2 + 1. * np.sin(1.3 * t), 1.5 * np.sin(.9 * t), 4 + 0 * t], -1); o['spine'] = np.stack([1.5 + 1.8 * np.sin(2 * np.pi * .42 * t - .6), 1.2 * np.sin(.9 * t + .5), 2 * n], -1); o['head'] = K(t, (-1.2, (0, 0, -30)), (.20, (0, 0, -30)), (.62, (-3, 5, 31)), (.80, (-3, 6, 34)), (1.30, (-3, 6, 34)), (1.62, (-6, 12, 35)), (3.2, (-6, 13, 35)), sm=.05); 
     for s, x, y in (('R', .15, .06), ('L', -.17, -.05)): o['f' + s] = np.stack([x * n, y * n, ANK[2] * n], -1); o['a' + s] = np.tile([0., 0, -4 if s == 'R' else 8], (len(t), 1)); o['h' + s] = np.tile([.33, .16, -.33], (len(t), 1)) + .008 * np.stack([np.sin(1.2 * t), np.cos(1.4 * t), np.sin(1.7 * t)], -1)
-    o['spin'] = 0 * t; o['air'] = t > 99; o['blink'] = np.maximum(wink(t, .42), np.maximum(wink(t, 1.12, .075), .22 * st(1.3, 1.6, t))); o['ear'] = wink(t, 1.52, .045) + .6 * wink(t, 1.68, .045); return o
+    o['spin'] = 0 * t; o['air'] = t > 99; o['blink'] = np.maximum(wink(t, 1.12, .075), .22 * st(1.3, 1.6, t)); o['ear'] = wink(t, 1.52, .045) + .6 * wink(t, 1.68, .045); return o
 class Bear:
     """The groomed bear in any frame of a performance."""
     def __init__(s, npz=None, perf_=perf, frames=NJ, pre=1.0, keep=1.):

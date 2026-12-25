@@ -47,9 +47,9 @@ def bar(b, root, ch, lvl, top=None, end=False):
     if top: put(t0 + 1., pluck(top, 1.6), .20, 0, .7); put(t0 + 1.25, pluck(top, .8, .5), .06, .5, .8); put(t0 + 1., pluck(top - 12, 1.), .09, -.2, .5)
 def jump(b, k=1.):
     t0 = b * BAR; put(t0, pad_(roll(.52, .9, 1.), .01, .03), .085 * k); put(t0 + .36, whoosh(.55, 300, 2400, .42), .22 * k, -.1, .25); put(t0 + .5, clack(), .10 * k); put(t0 + .62, whoosh(.88, 260, 900, .55), .10 * k, .1, .3); put(t0 + 1.5, thud(), .58 * k, 0, .10); put(t0 + 1.5, clack(), .34 * k, .05, .25); put(t0 + 1.52, fluff(), .16 * k, 0, .1); put(t0 + 1.5, pad_(roll(.5, 1.05, .85), .02, .06), .095 * k)
-# the opening: sea, a breath, two blinks and an ear
+# the opening: sea, a breath, one dry blink and an ear
 sea = np.stack([bp(noise(N), 90, 800) * (.6 + .4 * np.sin(2 * np.pi * tt / 9. + p) ** 2) + .4 * bp(noise(N), 1200, 5000) * (.3 + .7 * np.sin(2 * np.pi * tt / 9. + p + .5) ** 4) for p in (.2, 1.)], 1); dry += sea * (.030 * np.interp(tt, [0, 1.6, 2.1, 26, 29, 30], [1.6, 1.6, .45, .45, .8, .8]))[:, None]
-put(.0, pad_(chord((53, 57, 60, 64, 67), 2.0, 900), .25, .1), .30, 0, .5); put(.41, pluck(84, .3, .3), .10, -.2, .5); put(1.12, pluck(88, .3, .3), .10, .2, .5); put(1.18, pluck(83, .3, .3), .07, .2, .5); put(1.50, pluck(96, .2, .2), .06, .4, .5); put(1.66, pluck(96, .2, .2), .045, .4, .5)
+put(.0, pad_(chord((53, 57, 60, 64, 67), 2.0, 900), .25, .1), .30, 0, .5); put(1.12, pluck(88, .3, .3), .10, .2, .5); put(1.18, pluck(83, .3, .3), .07, .2, .5); put(1.50, pluck(96, .2, .2), .06, .4, .5); put(1.66, pluck(96, .2, .2), .045, .4, .5)
 sn = T_(.42); put(1.24, bp(noise(len(sn)), 180, 1100) * np.sin(np.pi * np.clip(sn / .42, 0, 1)) ** 2 * (1 + .5 * np.sin(2 * np.pi * 23 * sn)), .30, 0, .15); put(1.0, whoosh(1.02, 300, 5200, .97), .20, 0, .3); put(1.75, clap(), .18, 0, .3); put(1.875, clap(), .24, 0, .3)
 for c in range(12): r, ch = PROG[c % 4]; bar(c + 1, r, ch, 0 if c < 2 else 1 if c < 4 else 2 if c < 8 else 3, CLIMB[c]); jump(c + 1, {8: 1.3}.get(c + 1, 1.))
 # what each camera brings along
