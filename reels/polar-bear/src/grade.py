@@ -1,0 +1,6 @@
+"""python grade.py IN.exr OUT.jpg WxH [EV]    The film's own finishing chain (air, sun, glare, AgX, grain) on one still of any shape."""
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../roller-3d/src')); import post as P, numpy as np, cv2, shutil
+A = sys.argv[1:]; W, H = map(int, A[2].split('x')); k = np.load(A[0] + '.npz'); i = int(k['i']); P.EYE[i, 1] = k['eye']; P.ROT[i, 1] = k['rot']; P.LENS[i] = float(k['lens']); P.EV[i] += float(A[3]) if len(A) > 3 else 0
+P.OW, P.OH = W, H; y, x = np.mgrid[0:H, 0:W].astype(np.float32); r = np.hypot((x - W / 2) / max(W, H), (y - H / 2) / max(W, H)) * 2; P.VIG = (1 - .20 * np.clip(r, 0, 1.4) ** 2.6)[..., None].astype(np.float32); g = np.random.default_rng(4); P.GR = [cv2.GaussianBlur(g.normal(size=(H, W, 1)).astype(np.float32), (0, 0), .75).reshape(H, W, 1) * 1.9 for _ in range(4)]
+sh = P.shafts; VEIL = float(os.environ.get('VEIL', .3)); P.shafts = lambda c, *a: c + (sh(c, *a) - c) * VEIL                        # a white coat needs contrast, not fog
+d = A[0] + '_d'; os.makedirs(d, exist_ok=True); shutil.copy(A[0], f'{d}/f{i:04d}.exr'); cv2.imwrite(A[1], P.finish(d, i, clean=False)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 95])

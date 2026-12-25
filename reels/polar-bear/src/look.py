@@ -1,0 +1,15 @@
+"""python look.py OUTDIR view,view SPP [WxH]    Studio stills, to judge the bear and the skates on their own."""
+import time; from bearrig import *
+A = sys.argv[1:]; OUT, V_, SPP = A[0], A[1].split(','), int(A[2]); W_, H_ = map(int, (A[3] if len(A) > 3 else '540x675').split('x')); os.makedirs(OUT, exist_ok=True); t0 = time.time()
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+if V_[0].startswith('sk'): skate(np.eye(4), 'R', .3)
+else: bear()
+print('@@ built', round(time.time() - t0, 1), flush=True)
+obj(mesh('g', [(-30, -30, 0), (30, -30, 0), (30, 30, 0), (-30, 30, 0)], np.array([[0, 1, 2, 3]]), mats=simple('floor', (.20, .19, .19), .5)))
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; t = NT(w.node_tree); d = t.sep(t.n('ShaderNodeNewGeometry').outputs['Incoming'])[2]; t.n('ShaderNodeOutputWorld', {0: t.n('ShaderNodeBackground', {0: (.20, .23, .30, 1), 1: 1.})})
+def area(loc, to, size, e, col): L = bpy.data.lights.new('a', 'AREA'); L.size = size; L.energy = e; L.color = col; o = obj(L, 'a', loc=loc); o.rotation_euler = (Vector(to) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False
+V = dict(full=((1.6, 5.2, 1.25), (.03, .05, 1.10), 62, 1.), face=((.55, 1.75, 2.08), (.06, .42, 1.985), 85, 1.), side=((4.8, 1.2, 1.2), (.03, .05, 1.10), 62, 1.), back=((-1.8, -5., 1.6), (0, 0, 1.1), 62, 1.), prof=((2.2, .75, 2.05), (.06, .42, 1.98), 85, 1.), foot=((1.1, 1.6, .42), (.12, .14, .22), 70, 1.), sk=((.42, .52, .26), (.0, .02, .165), 60, .2), skside=((.75, .03, .17), (0, .01, .17), 60, .2), skback=((-.45, -.50, .30), (.0, .0, .17), 60, .2))
+k = V[V_[0]][3]; c = V[V_[0]][1]; q = lambda x, y, z: (c[0] + x * k * 3, c[1] + y * k * 3, c[2] + z * k * 3); area(q(-1.0, 1.3, .9), c, 2.0 * k * 1.5, 420 * k * k, (1., .95, .88)); area(q(1.2, -1.2, .8), c, 1.2 * k * 1.5, 700 * k * k, (1., .80, .56)); area(q(-1.3, -1., .5), c, 1.2 * k * 1.5, 300 * k * k, (.62, .76, 1.))
+cd = bpy.data.cameras.new('c'); cam = obj(cd, 'cam'); sc.camera = cam; cd.clip_start = .01
+r = sc.render; r.engine = 'CYCLES'; c_ = sc.cycles; c_.samples = SPP; c_.use_adaptive_sampling = True; c_.adaptive_threshold = .03; c_.use_denoising = True; c_.max_bounces = 14; c_.transmission_bounces = 12; c_.glossy_bounces = 6; c_.diffuse_bounces = 3; c_.transparent_max_bounces = 8; c_.sample_clamp_indirect = 8; c_.caustics_reflective = c_.caustics_refractive = False; sc.cycles_curves.shape = 'RIBBONS'; sc.cycles_curves.subdivisions = 2; r.resolution_x, r.resolution_y = W_, H_; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; r.use_persistent_data = True; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 93
+for n in V_: p, a, l, _ = V[n]; cam.location = p; cam.rotation_euler = (Vector(a) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); cd.lens = l; r.filepath = f'{OUT}/{n}.jpg'; t0 = time.time(); bpy.ops.render.render(write_still=True); print('@@', n, round(time.time() - t0, 1), flush=True)
