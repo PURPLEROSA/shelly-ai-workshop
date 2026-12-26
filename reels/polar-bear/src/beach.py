@@ -22,14 +22,15 @@ def fbm(x, y, f, s=0., n=4):
 def drift(x, y):
     """Height of the sand: a little higher than the path beside it, thin tongues blown over its edges."""
     n = fbm(x, y, .55, 3.) * .34 + fbm(x, y, 2.6, 5.) * .12 + fbm(x, y, 9., 11., 3) * .075; x_ = x; x = x - bend(y); d = np.where(x < (XL + XR) / 2, XL - x, x - XR) + n; x = x_; k = np.clip((d + .38) / .92, 0, 1); k = k * k * (3 - 2 * k); far = np.clip((d - .6) / 3., 0, 1); return -.030 + .072 * k - .030 * far + .009 * fbm(x, y, 1.6, 9.) * k + .0016 * fbm(x, y, 9., 2., 3) * k
+def scaled(t, v, k): n = t.nt.nodes.new('ShaderNodeVectorMath'); n.operation = 'SCALE'; t.nt.links.new(v, n.inputs[0]); t.nt.links.new(k, n.inputs['Scale']); return n.outputs[0]
 def sand(R=46.):
     xs = np.unique(np.concatenate([np.linspace(-R, XL - 2.2, 60), np.arange(XL - 2.2, XL + 1., .026), np.linspace(XL + 1., XR - 1., 8), np.arange(XR - 1., XR + 2.2, .026), np.linspace(XR + 2.2, R, 60)])); ys = np.unique(np.concatenate([np.linspace(-R, -13, 60), np.arange(-13, 13, .034), np.linspace(13, R, 60)])); X, Y = np.meshgrid(xs, ys); Z = drift(X.ravel(), Y.ravel()); nx, ny = len(xs), len(ys); i = np.arange(nx * ny).reshape(ny, nx); f = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     m, t = material('sand')
     if t:
-        P = t.n('ShaderNodeNewGeometry').outputs['Position']; flat = vm(t, 'MULTIPLY', P, (1, 1, 0)); L = photo(t, vm(t, 'SUBTRACT', flat, C0)); Et = SKYG + BEAM * math.sin(SUN_EL); A = vm(t, 'MULTIPLY', L, tuple(np.pi / Et)); a = vm(t, 'MINIMUM', A, (.85,) * 3); em = vm(t, 'MAXIMUM', vm(t, 'SUBTRACT', L, tuple(.85 * Et / np.pi)), (0, 0, 0))
+        P = t.n('ShaderNodeNewGeometry').outputs['Position']; flat = vm(t, 'MULTIPLY', P, (1, 1, 0)); L = photo(t, vm(t, 'SUBTRACT', flat, C0)); gl = t.n('ShaderNodeValue'); gl.name = 'glint'; gl.outputs[0].default_value = 1e5; dim = t.m('MINIMUM', 1., t.m('DIVIDE', gl.outputs[0], t.m('MAXIMUM', t.sep(L)[0], 1e-4))); L = t.mix(dim, (.70, .52, .39, 1), scaled(t, L, dim)); Et = SKYG + BEAM * math.sin(SUN_EL); A = vm(t, 'MULTIPLY', L, tuple(np.pi / Et)); a = vm(t, 'MINIMUM', A, (.85,) * 3); em = vm(t, 'MAXIMUM', vm(t, 'SUBTRACT', L, tuple(.85 * Et / np.pi)), (0, 0, 0))
         r = vm(t, 'LENGTH', vm(t, 'SUBTRACT', flat, (C0[0], C0[1], 0)), k=1); near = t.rng(r, 10.5, 5.5); uv = vm(t, 'MULTIPLY', P, (.5, .5, .5)); d = tex(t, PH + '/maps/sand_03_Diffuse.jpg', uv); own = vm(t, 'MULTIPLY', d, (3.65, 2.90, 2.35)); a = t.mix(near, a, own)               # under the tripod the photograph is patched: real scanned sand there
         nm = t.nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = .30; t.nt.links.new(tex(t, PH + '/maps/sand_03_nor_gl.jpg', uv, False), nm.inputs['Color']); grain = nm.outputs[0]
-        b = t.n('ShaderNodeBsdfPrincipled', {'Base Color': a, 'Roughness': .95, 'Normal': t.mix(near, t.n('ShaderNodeNewGeometry').outputs['Normal'], grain), 'Emission Color': em, 'Emission Strength': 1., 'Specular IOR Level': .15}); t.out(b.outputs[0])
+        b = t.n('ShaderNodeBsdfPrincipled', {'Base Color': a, 'Roughness': .95, 'Normal': t.mix(near, t.n('ShaderNodeNewGeometry').outputs['Normal'], grain), 'Emission Color': em, 'Emission Strength': 1., 'Specular IOR Level': .15}); t.out(b.outputs[0]); m.cycles.emission_sampling = 'NONE'
     return obj(mesh('sand', np.stack([X.ravel(), Y.ravel(), Z], -1), f, mats=m), 'sand')
 def path(R=46., slab=3.05):
     """Broom-finished slabs, a joint every ten feet, a worn yellow line, sand blown over it."""
