@@ -1,4 +1,4 @@
-"""A real beach at sunrise: Salt Rock by Dimitrios Savva & Jarod Guest (Poly Haven, CC0), photographed all the way round with its true light, and a concrete skate path across the sand.
+"""A real beach at sunrise: Salt Rock Beach Sunrise, photographed by Dario Barresi, processed by Jarod Guest (Poly Haven, CC0), photographed all the way round with its true light, and a concrete skate path across the sand.
 Track space: +y is the way the bear goes, +x is the sea and the sun. The sun's own light is taken out of the picture and given to a lamp, so few samples are enough."""
 from bearrig import *; from mathutils import Euler
 PH = os.environ.get('PH', os.path.join(BB, '../ph')); HDR = os.environ.get('HDR', PH + '/hdr/salt_16k.hdr'); C0 = (-.35, 0., 1.62)                          # where the photographer stood

@@ -54,6 +54,6 @@ python finish.py EXR PNG all && python finish.py EXR PNG 0
 node titles_fine.js titles 1,2,4,5,6,7,8,9,10,11,12 && FINE=1 python edit.py PNG EXR titles score.wav reel.mp4
 ```
 
-From Poly Haven, all CC0: `salt_rock_beach_sunrise` (16k, saved as `hdr/salt_16k.hdr`), and the 4k maps of `granular_concrete`, `cracked_concrete_02` and `sand_03` (in `maps/`).
+From Poly Haven, all CC0: `salt_rock_beach_sunrise` by Dario Barresi and Jarod Guest (16k, saved as `hdr/salt_16k.hdr`), and the 4k maps of `granular_concrete`, `cracked_concrete_02` and `sand_03` (in `maps/`).
 
 `build` holds generated data and is not stored. The `roller-3d` build (geometry, textures, track, `agx.npz`) has to exist first.
