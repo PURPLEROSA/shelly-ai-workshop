@@ -126,6 +126,10 @@ def clump(C, spacing, k0, k1, pw):
     for q in range(1, KN): t = Q[:, 0] + (Q[:, q] - Q[:, 0]) * s[:, None]; a = (amt * u[q] ** pw * same)[:, None]; C[:, q] += (t - C[:, q]) * a
     return C
 C = clump(C, 16, .25, .80, 1.1); C = clump(C, 110, .05, .55, 1.4); C = clump(C, 620, .0, .38, 1.7); fly = g.random(m) < .035; C[fly, 1:] += (g.normal(0, .006, (fly.sum(), 1, 3)) + N[fly][:, None] * .007) * u[None, 1:, None] ** 1.5
+over = np.zeros(m, bool)
+for s_ in (-1, 1):                                                                              # no strand may lie across an eye
+    q = (toH(C.reshape(-1, 3)) - EYE * (s_, 1, 1)) @ (Rz(s_ * -.55) @ Ry(s_ * .22)); over |= (((q[:, 0] / .0150) ** 2 + (q[:, 2] / .0116) ** 2 < 1) & (q[:, 1] > 0) & (q[:, 1] < .06)).reshape(m, KN)[:, 2:].any(1)
+say('over the eyes', over.sum()); C[over] = C[over][:, :1] + (C[over] - C[over][:, :1]) * .12
 R['fur'] = C; R['fur_r'] = F(np.where(under_, .00019, .00028) * (1 - .30 * H) * g.uniform(.75, 1.25, m)); R['fur_h'] = F(np.concatenate([a[4] * 0 + (i == 1) for i, a in enumerate(L_)])); R['fur_u'] = under_
 for s, (o, M) in FOOT.items(): R['foot' + s] = F(np.vstack([np.hstack([M * SK, o[:, None]]), [0, 0, 0, 1]]))
 np.savez(OUT, **R); say('saved')
