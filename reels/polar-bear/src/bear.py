@@ -1,7 +1,8 @@
 """python bear.py OUT.npz [hairs]    A polar bear on inline skates: flesh as distance formulas, then a groom of real strands. Faces +y, x is its right side."""
 import sys, time; from pose import *
 OUT = sys.argv[1]; NH = int(sys.argv[2]) if len(sys.argv) > 2 else 1050000; R = {}; T0 = time.time(); say = lambda *a: print(*a, '%.0fs' % (time.time() - T0), flush=True)
-LY, LZ = [.085, .105, .150, .200, .245, .285], [-.030, -.046, -.0665, -.0680, -.062, -.060]
+from scipy.interpolate import CubicSpline
+LIP = CubicSpline([.075, .100, .150, .200, .245, .285], [-.0400, -.0515, -.0655, -.0672, -.0620, -.0600]); LY = np.linspace(.06, .30, 241); LZ = LIP(LY)          # one unbroken curve: a corner in the line reads as a crack
 def lipline(P):
     """Height of the mouth line: rises to the split under the nose, hangs a little to either side of it, then runs back to the corners."""
     x, y = np.abs(P[..., 0]), P[..., 1]; k = st(.205, .248, y); return (np.interp(y, LY, LZ) + k * (.0150 * np.exp(-(x / .0095) ** 1.5) - .0035 * np.exp(-((x - .024) / .012) ** 2))).astype(F)
@@ -31,12 +32,30 @@ def body(P):
     d = torso(P); d = su(d, paw(P, WR, ER, UPR)[0], .035); d = su(d, paw(P, WL, EL, UPL)[0], .035); return d
 def headw(P): p = toH(P); d = head(p); d = su(d, su(ear(p, 1), ear(p, -1), .001), .010) * HS; return su(d, torso(P), .05)
 v, f, n = surf(body, (-1.06, -.72, .30), (1.12, .80, 2.12), .0085); R.update(body_v=v, body_f=f, body_n=n); say('body', len(v))
-hv, hf, hn = surf(headw, HC - (.25, .28, .34), HC + (.25, .42, .22), .0021); R.update(head_v=hv, head_f=hf, head_n=hn); say('head', len(hv))
+hv, hf, hn = surf(headw, HC - (.25, .28, .34), HC + (.25, .42, .22), .0021)
+def finer(v, f, n, near, F_, rounds=2):
+    """Splits the triangles near the mouth, four for one, and seats the new points on the true surface: lips two millimetres wide need a mesh finer than two millimetres."""
+    for _ in range(rounds):
+        k = near(v)[f].any(1); E = np.sort(np.stack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], 1), 2); U, inv = np.unique(E[k].reshape(-1, 2), axis=0, return_inverse=True); key = U[:, 0].astype(np.int64) * len(v) + U[:, 1]; o = np.argsort(key); K = E[..., 0].astype(np.int64) * len(v) + E[..., 1]; j = np.searchsorted(key[o], K).clip(0, len(key) - 1); hit = key[o][j] == K; M = np.where(hit, len(v) + o[j], -1)
+        q = ((v[U[:, 0]] + v[U[:, 1]]) / 2).astype(F); m = unit(n[U[:, 0]] + n[U[:, 1]])
+        for _i in range(3): q = (q - F_(q.astype(F))[:, None] * m * .9).astype(F)
+        T = []; c = (M >= 0).sum(1); a = c == 0; T.append(f[a]); a = c == 3; A, B = f[a], M[a]; T += [np.stack([A[:, 0], B[:, 0], B[:, 2]], 1), np.stack([A[:, 1], B[:, 1], B[:, 0]], 1), np.stack([A[:, 2], B[:, 2], B[:, 1]], 1), B]
+        for r in range(3):
+            fr_, mr = np.roll(f, -r, 1), np.roll(M, -r, 1); a = (c == 1) & (mr[:, 0] >= 0); A, B = fr_[a], mr[a]; T += [np.stack([A[:, 0], B[:, 0], A[:, 2]], 1), np.stack([B[:, 0], A[:, 1], A[:, 2]], 1)]
+            a = (c == 2) & (mr[:, 2] < 0); A, B = fr_[a], mr[a]; T += [np.stack([B[:, 0], A[:, 1], B[:, 1]], 1), np.stack([A[:, 0], B[:, 0], B[:, 1]], 1), np.stack([A[:, 0], B[:, 1], A[:, 2]], 1)]
+        v, n, f = np.vstack([v, q]), np.vstack([n, m]), np.vstack(T).astype(f.dtype)
+    e = 4e-4; k = near(v); G = np.stack([F_((v[k] + F(np.eye(3)[i] * e))) - F_((v[k] - F(np.eye(3)[i] * e))) for i in range(3)], 1); n[k] = unit(G); return F(v), f, F(n)
+def bymouth(v): p = toH(v); return (np.abs(p[:, 2] - lipline(p)) < .011) & (p[:, 1] > .070) & (np.abs(p[:, 0]) < .09)
+hv, hf, hn = finer(hv, hf, hn, bymouth, headw); R.update(head_v=hv, head_f=hf, head_n=hn); say('head', len(hv))
 # ------------------------------------------------------------------ bare parts of the face
 def dist_head(P): return headw(P)
 p = toH(hv)
-z = p[:, 2] - lipline(p); steep = np.sqrt(np.clip(1 - (hn @ HR_)[:, 2] ** 2, .05, 1)); w_ = z / np.maximum(steep, .30); tk = st(.092, .150, p[:, 1]) * (1 + .10 * np.clip(noise(p, 45.), -1.2, 1.2)); hu, hl = .0014 * tk + .0005, .0024 * tk + .0006                       # how far along the skin, not straight down
-mouthy = np.clip(np.maximum(np.where(w_ > 0, st(hu * 1.6, hu * .7, w_), st(hl * 1.45, hl * .75, -w_)), st(.0021, .0014, np.abs(z))) * st(.095, .110, p[:, 1]), 0, 1)                       # dark lips: a thin edge above, a little more below, thinning out towards the corners
+hn_ = hn @ HR_
+def lipway(p, n):
+    """Distance from the mouth line measured along the skin: above it positive, below it negative."""
+    e = 5e-4; gx, gy = [(lipline(p + F(d)) - lipline(p - F(d))) / (2 * e) for d in ((e, 0, 0), (0, e, 0))]; g_ = np.stack([-gx, -gy, np.ones(len(p))], 1); g_ -= (g_ * n).sum(1, keepdims=True) * n; return (p[:, 2] - lipline(p)) / np.maximum(np.linalg.norm(g_, axis=1), .40)
+w_ = lipway(p, hn_); tk = st(.088, .165, p[:, 1]); hu, hl = .0019 * tk + .0005, .0034 * tk + .0006
+mouthy = np.clip(np.where(w_ > 0, st(hu * 1.5, hu * .7, w_), st(hl * 1.4, hl * .75, -w_)) * st(.088, .104, p[:, 1]), 0, 1)                       # dark lips: a thin edge above, a little more below, thinning out towards the corners
 rim = np.zeros(len(p))
 for s in (-1, 1): q = (p - EYE * (s, 1, 1)) @ (Rz(s * -.55) @ Ry(s * .22)); rim = np.maximum(rim, st(1.32, 1.12, np.linalg.norm(q / (.0138, .018, .0102), axis=1)))
 nose_c = np.array([0, .272, -.018]); nosey = st(.031, .0255, np.linalg.norm((p - nose_c) * (1, 1.0, 1.25), axis=1)) * st(-.050, -.042, p[:, 2])
@@ -86,11 +105,12 @@ L_.append((P, N, D, Ln, np.zeros(nb)))
 p = toH(hv); near_ = np.linalg.norm(hv - HC, axis=1); short = st(.02, .20, p[:, 1]); neck_ = lambda p: np.clip(st(-.01, -.13, p[:, 1]) + st(-.09, -.15, p[:, 2]) * st(.10, .02, p[:, 1]), 0, 1)                # where the head's velvet hands over to the coat of the body
 w = (1 - R['head_bare']) ** 2 * (1 - .74 * neck_(p)) * (1 + 2.2 * short) * (1 + 1.3 * st(-.065, -.085, p[:, 2])) * st(.180, .200, (hv - NK) @ NU) + 1e-7
 i, b = scatter(hv, hf, w, nh); P = (hv[hf[i]] * b[..., None]).sum(1); N = unit((hn[hf[i]] * b[..., None]).sum(1)); p = toH(P); bare = (R['head_bare'][hf[i]] * b).sum(1); k = (bare < .45) & (np.min([np.linalg.norm(p - EYE * (s, 1, 1), axis=1) for s in (-1, 1)], axis=0) > .0165); P, N, p, bare = P[k], N[k], p[k], bare[k]
-Dh = np.stack([p[:, 0] * 2.2, -np.ones(len(p)) * .9 - 0 * p[:, 0], np.where(p[:, 2] < -.02, -.55, .10)], 1); eyeside = [np.linalg.norm(p - EYE * (s, 1, 1), axis=1) for s in (-1, 1)]
+wl = lipway(p, N @ HR_); nearlip = st(.013, .003, np.abs(wl)) * st(.080, .105, p[:, 1]); Dh = np.stack([p[:, 0] * 2.2, -np.ones(len(p)) * .9 - 0 * p[:, 0], np.where(p[:, 2] < -.02, -.55, .10) * (1 - .8 * nearlip)], 1); eyeside = [np.linalg.norm(p - EYE * (s, 1, 1), axis=1) for s in (-1, 1)]
 for s_, e in zip((-1, 1), eyeside): k_ = st(.046, .020, e)[:, None]; o_ = p - EYE * (s_, 1, 1); Dh = Dh * (1 - k_) + k_ * (unit(o_) * 1.3 + np.array([0, -.35, 0]))                     # the coat parts around the eyes
 fr = st(.26, .23, p[:, 1]); Dh[:, 0] *= fr; Dh = unit(Dh) @ HR_.T; nk = st(.02, -.10, p[:, 1]) + st(-.09, -.15, p[:, 2]); Dh = unit(Dh * (1 - np.clip(nk, 0, 1))[:, None] + np.clip(nk, 0, 1)[:, None] * np.array([0, -.25, -1.]))
 isear = np.maximum(st(.012, .002, ear(p.astype(F), 1)), st(.012, .002, ear(p.astype(F), -1))) * (p[:, 2] > .06); Lh = np.interp(p[:, 1], [-.12, -.02, .06, .12, .18, .26], [.056, .044, .027, .0135, .0085, .0056]); Lh = np.where((p[:, 2] < -.03) & (p[:, 1] < .08), np.maximum(Lh, .036), Lh); Lh = Lh * (1 - isear) + .019 * isear
 for e in eyeside: Lh *= .12 + .88 * st(.017, .052, e) ** .9
+Lh *= 1 - .74 * nearlip                                                                   # short beside the lips, so that no tuft falls across them
 nn_ = neck_(p); Lh = Lh + (.064 - Lh) * nn_ * (1 - isear); Lh *= (1 - .55 * bare / .45 * .8) * (1 + .12 * np.clip(noise(P, 22.), -1.5, 1.5)); L_.append((P, N, Dh, Lh, 1 - nn_)); say('roots')
 P, N, D, Ln = [np.concatenate([a[k] for a in L_]) for k in range(4)]; H = np.concatenate([a[4] for a in L_]); m = len(P)
 T = unit(D - (D * N).sum(1, keepdims=True) * N); Bn = np.cross(N, T); swirl = .34 * noise(P, 6.)[:, None] + .22 * noise(P, 19., 3.)[:, None]; T = unit(T + swirl * Bn)                         # partings and whorls
