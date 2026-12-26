@@ -1,6 +1,6 @@
 # Same jump, 12 cameras: a polar bear on inline skates
 
-A bear and a pair of skates written as code and rendered in Blender Cycles, standing in the Venice Beach set of `../roller-3d`. No AI video, no photographs, no downloaded models.
+A bear and a pair of skates written as code and rendered in Blender Cycles. No AI video, no downloaded models. The first version stands in the Venice Beach set of `../roller-3d`, which is code too; the second stands on a photographed beach (see below).
 
 | file | what it does |
 |---|---|
@@ -35,5 +35,25 @@ python shots.py EXR 720x1280 10 all 0-47 && python shots.py EXR 720x1280 10 0 0-
 python develop.py EXR PNG all && python develop.py EXR PNG 0
 python score.py score.wav && node titles.js titles he && python edit.py PNG EXR titles score.wav reel.mp4
 ```
+
+## The beach version
+
+Same performance, same twelve cameras, English captions, real light. The surroundings are a 360° photograph with its measured light; the bear, the skates, the coolers, the ice and the path are 3D.
+
+| file | what it does |
+|---|---|
+| `src/beach.py` | the photograph as sky and light, its sun handed to a lamp, the concrete path, sand that takes the bear's shadow |
+| `src/real.py OUTDIR WxH SPP cams frames` | renders; skips pictures already on disk |
+| `src/finish.py EXRDIR OUTDIR cams` | photographic finish: clean-up along the camera path, lens bloom, AgX, print curve, fine grain |
+| `src/titles_fine.js OUTDIR [cameras in dark ink]` | quiet captions (Newsreader and Hanken Grotesk, SIL OFL, from `build/fonts`) |
+
+```
+export PH=/path/to/polyhaven BEAR=bear.npz
+python real.py EXR 900x1600 8 all 0-47 && python real.py EXR 900x1600 8 0 0-47
+python finish.py EXR PNG all && python finish.py EXR PNG 0
+node titles_fine.js titles 1,2,4,5,6,7,8,9,10,11,12 && FINE=1 python edit.py PNG EXR titles score.wav reel.mp4
+```
+
+From Poly Haven, all CC0: `salt_rock_beach_sunrise` (16k, saved as `hdr/salt_16k.hdr`), and the 4k maps of `granular_concrete`, `cracked_concrete_02` and `sand_03` (in `maps/`).
 
 `build` holds generated data and is not stored. The `roller-3d` build (geometry, textures, track, `agx.npz`) has to exist first.

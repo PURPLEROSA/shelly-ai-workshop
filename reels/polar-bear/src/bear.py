@@ -1,16 +1,18 @@
 """python bear.py OUT.npz [hairs]    A polar bear on inline skates: flesh as distance formulas, then a groom of real strands. Faces +y, x is its right side."""
 import sys, time; from pose import *
-OUT = sys.argv[1]; NH = int(sys.argv[2]) if len(sys.argv) > 2 else 700000; R = {}; T0 = time.time(); say = lambda *a: print(*a, '%.0fs' % (time.time() - T0), flush=True)
+OUT = sys.argv[1]; NH = int(sys.argv[2]) if len(sys.argv) > 2 else 1050000; R = {}; T0 = time.time(); say = lambda *a: print(*a, '%.0fs' % (time.time() - T0), flush=True)
 LY, LZ = [.085, .105, .150, .200, .245, .285], [-.030, -.046, -.0665, -.0680, -.062, -.060]
-def lipline(y): return np.interp(y, LY, LZ).astype(F)
+def lipline(P):
+    """Height of the mouth line: rises to the split under the nose, hangs a little to either side of it, then runs back to the corners."""
+    x, y = np.abs(P[..., 0]), P[..., 1]; k = st(.205, .248, y); return (np.interp(y, LY, LZ) + k * (.0150 * np.exp(-(x / .0095) ** 1.5) - .0035 * np.exp(-((x - .024) / .012) ** 2))).astype(F)
 def head(P):
     """Long flat skull running straight into a high-bridged muzzle; mouth shut, corners turned up. Distances in head space."""
     d = ell(P, (0, -.018, .004), (.104, .130, .096)); d = su(d, cone(P * F((1.04, 1, 1)), (0, .050, .020), (0, .228, -.022), .076, .043), .04); d = su(d, ell(P, (0, .240, -.028), (.043, .042, .034)), .022)
     for s in (-1, 1):
         d = su(d, ell(P, (s * .064, .006, -.036), (.056, .088, .060)), .035); d = su(d, ell(P, (s * .023, .238, -.046), (.026, .036, .025)), .012); d = su(d, ell(P, (s * .034, .175, -.050), (.022, .055, .022)), .02)                        # cheek, upper lip
         d = su(d, ell(P, (s * .044, .104, .056), (.022, .028, .010)), .018)                                                                                                  # brow
-    j = cone(P, (0, .02, -.074), (0, .208, -.083), .050, .0265); d = su(d, j, .006); z = P[..., 2] - lipline(P[..., 1]); d = sub(d, np.maximum(np.maximum(np.abs(z) - .0012, .092 - P[..., 1]), -d - .010), .006)
-    for s in (-1, 1): q = P - F(EYE * (s, 1, 1)); d = sub(d, ell(q, (0, .004, 0), (.0148, .018, .0108), Rz(s * -.55) @ Ry(s * .22)), .004)
+    j = cone(P, (0, .02, -.074), (0, .208, -.083), .050, .0265); d = su(d, j, .006); z = P[..., 2] - lipline(P); d = sub(d, np.maximum(np.maximum(np.abs(z) - .0012, .092 - P[..., 1]), -d - .010), .006)
+    for s in (-1, 1): q = P - F(EYE * (s, 1, 1)); d = sub(d, ell(q, (0, .004, 0), (.0134, .018, .0094), Rz(s * -.55) @ Ry(s * .22)), .004)
     return d
 def ear(P, s):
     q = P - F((s * .094, -.058, .070)); q = q @ F(Ry(np.radians(s * 42)) @ Rx(np.radians(10))); return sub(ell(q, (0, 0, .008), (.032, .017, .033)), ell(q, (0, .018, .012), (.020, .014, .021)), .008)
@@ -29,19 +31,20 @@ def body(P):
     d = torso(P); d = su(d, paw(P, WR, ER, UPR)[0], .035); d = su(d, paw(P, WL, EL, UPL)[0], .035); return d
 def headw(P): p = toH(P); d = head(p); d = su(d, su(ear(p, 1), ear(p, -1), .001), .010) * HS; return su(d, torso(P), .05)
 v, f, n = surf(body, (-1.06, -.72, .30), (1.12, .80, 2.12), .0085); R.update(body_v=v, body_f=f, body_n=n); say('body', len(v))
-hv, hf, hn = surf(headw, HC - (.25, .28, .34), HC + (.25, .42, .22), .0030); R.update(head_v=hv, head_f=hf, head_n=hn); say('head', len(hv))
+hv, hf, hn = surf(headw, HC - (.25, .28, .34), HC + (.25, .42, .22), .0021); R.update(head_v=hv, head_f=hf, head_n=hn); say('head', len(hv))
 # ------------------------------------------------------------------ bare parts of the face
 def dist_head(P): return headw(P)
 p = toH(hv)
-z = p[:, 2] - lipline(p[:, 1]); zl = np.where(z > 0, z * 1.55, -z * (1.15 - .65 * st(.112, .150, p[:, 1]))); mouthy = np.clip(st(.0050, .0030, zl + .0042 * st(.175, .105, p[:, 1])) * st(.100, .118, p[:, 1]), 0, 1)                       # a thin dark edge above, the whole lower lip below; mouthy = np.maximum(mouthy, st(.0040, .0022, np.abs(p[:, 0])) * (p[:, 1] > .24) * (p[:, 2] < -.03) * (z > -.002))
+z = p[:, 2] - lipline(p); steep = np.sqrt(np.clip(1 - (hn @ HR_)[:, 2] ** 2, .05, 1)); w_ = z / np.maximum(steep, .30); tk = st(.092, .150, p[:, 1]) * (1 + .10 * np.clip(noise(p, 45.), -1.2, 1.2)); hu, hl = .0014 * tk + .0005, .0024 * tk + .0006                       # how far along the skin, not straight down
+mouthy = np.clip(np.maximum(np.where(w_ > 0, st(hu * 1.6, hu * .7, w_), st(hl * 1.45, hl * .75, -w_)), st(.0021, .0014, np.abs(z))) * st(.095, .110, p[:, 1]), 0, 1)                       # dark lips: a thin edge above, a little more below, thinning out towards the corners
 rim = np.zeros(len(p))
-for s in (-1, 1): q = (p - EYE * (s, 1, 1)) @ (Rz(s * -.55) @ Ry(s * .22)); rim = np.maximum(rim, st(1.32, 1.12, np.linalg.norm(q / (.0152, .02, .0120), axis=1)))
+for s in (-1, 1): q = (p - EYE * (s, 1, 1)) @ (Rz(s * -.55) @ Ry(s * .22)); rim = np.maximum(rim, st(1.32, 1.12, np.linalg.norm(q / (.0138, .018, .0102), axis=1)))
 nose_c = np.array([0, .272, -.018]); nosey = st(.031, .0255, np.linalg.norm((p - nose_c) * (1, 1.0, 1.25), axis=1)) * st(-.050, -.042, p[:, 2])
 from scipy.spatial import cKDTree
 lip = mouthy; R['head_bare'] = F(np.clip(np.maximum.reduce([lip, rim, nosey]), 0, 1)); R['head_mouth'] = F(mouthy); say('masks', mouthy.mean().round(3), lip.mean().round(3))
 def nose(P):
     """The leather: broad, notched below, two comma nostrils."""
-    d = ell(P, nose_c + (0, .003, .002), (.0250, .0145, .0155)); d = su(d, ell(P, nose_c + (0, .004, -.018), (.010, .010, .016)), .008)
+    d = ell(P, nose_c + (0, .003, .002), (.0250, .0145, .0155)); d = su(d, ell(P, nose_c + (0, .003, -.0145), (.0072, .0090, .0125)), .008)
     for s in (-1, 1): d = su(d, ell(P, nose_c + (s * .0165, .000, -.003), (.0105, .0125, .0105)), .008); d = sub(d, ell(P, nose_c + (s * .0118, .0155, -.004), (.0052, .010, .0042), Ry(s * .5)), .004); d = sub(d, ell(P, nose_c + (s * .0210, .011, -.0065), (.007, .008, .0026), Ry(s * .5)), .004)
     return sub(d, np.maximum(np.abs(P[..., 0]) - .0008, P[..., 2] - nose_c[2] - .006), .0025) + .0005 * noise(P, 900.) * .6
 a, b, c = surf(nose, nose_c - (.045, .035, .048), nose_c + (.045, .04, .035), .0011); R.update(nose_v=F(fromH(a)), nose_f=b, nose_n=F(c @ HR_.T))
@@ -82,11 +85,12 @@ L_.append((P, N, D, Ln, np.zeros(nb)))
 # head: velvet on the muzzle, longer over the cheeks and the back of the skull
 p = toH(hv); near_ = np.linalg.norm(hv - HC, axis=1); short = st(.02, .20, p[:, 1]); neck_ = lambda p: np.clip(st(-.01, -.13, p[:, 1]) + st(-.09, -.15, p[:, 2]) * st(.10, .02, p[:, 1]), 0, 1)                # where the head's velvet hands over to the coat of the body
 w = (1 - R['head_bare']) ** 2 * (1 - .74 * neck_(p)) * (1 + 2.2 * short) * (1 + 1.3 * st(-.065, -.085, p[:, 2])) * st(.180, .200, (hv - NK) @ NU) + 1e-7
-i, b = scatter(hv, hf, w, nh); P = (hv[hf[i]] * b[..., None]).sum(1); N = unit((hn[hf[i]] * b[..., None]).sum(1)); p = toH(P); bare = (R['head_bare'][hf[i]] * b).sum(1); k = bare < .45; P, N, p, bare = P[k], N[k], p[k], bare[k]
+i, b = scatter(hv, hf, w, nh); P = (hv[hf[i]] * b[..., None]).sum(1); N = unit((hn[hf[i]] * b[..., None]).sum(1)); p = toH(P); bare = (R['head_bare'][hf[i]] * b).sum(1); k = (bare < .45) & (np.min([np.linalg.norm(p - EYE * (s, 1, 1), axis=1) for s in (-1, 1)], axis=0) > .0165); P, N, p, bare = P[k], N[k], p[k], bare[k]
 Dh = np.stack([p[:, 0] * 2.2, -np.ones(len(p)) * .9 - 0 * p[:, 0], np.where(p[:, 2] < -.02, -.55, .10)], 1); eyeside = [np.linalg.norm(p - EYE * (s, 1, 1), axis=1) for s in (-1, 1)]
+for s_, e in zip((-1, 1), eyeside): k_ = st(.046, .020, e)[:, None]; o_ = p - EYE * (s_, 1, 1); Dh = Dh * (1 - k_) + k_ * (unit(o_) * 1.3 + np.array([0, -.35, 0]))                     # the coat parts around the eyes
 fr = st(.26, .23, p[:, 1]); Dh[:, 0] *= fr; Dh = unit(Dh) @ HR_.T; nk = st(.02, -.10, p[:, 1]) + st(-.09, -.15, p[:, 2]); Dh = unit(Dh * (1 - np.clip(nk, 0, 1))[:, None] + np.clip(nk, 0, 1)[:, None] * np.array([0, -.25, -1.]))
 isear = np.maximum(st(.012, .002, ear(p.astype(F), 1)), st(.012, .002, ear(p.astype(F), -1))) * (p[:, 2] > .06); Lh = np.interp(p[:, 1], [-.12, -.02, .06, .12, .18, .26], [.056, .044, .027, .0135, .0085, .0056]); Lh = np.where((p[:, 2] < -.03) & (p[:, 1] < .08), np.maximum(Lh, .036), Lh); Lh = Lh * (1 - isear) + .019 * isear
-for e in eyeside: Lh *= .40 + .60 * st(.016, .045, e)
+for e in eyeside: Lh *= .12 + .88 * st(.017, .052, e) ** .9
 nn_ = neck_(p); Lh = Lh + (.064 - Lh) * nn_ * (1 - isear); Lh *= (1 - .55 * bare / .45 * .8) * (1 + .12 * np.clip(noise(P, 22.), -1.5, 1.5)); L_.append((P, N, Dh, Lh, 1 - nn_)); say('roots')
 P, N, D, Ln = [np.concatenate([a[k] for a in L_]) for k in range(4)]; H = np.concatenate([a[4] for a in L_]); m = len(P)
 T = unit(D - (D * N).sum(1, keepdims=True) * N); Bn = np.cross(N, T); swirl = .34 * noise(P, 6.)[:, None] + .22 * noise(P, 19., 3.)[:, None]; T = unit(T + swirl * Bn)                         # partings and whorls
@@ -101,7 +105,7 @@ def clump(C, spacing, k0, k1, pw):
     n = max(8, int(m / spacing)); c = g.choice(m, n, replace=False); _, j = cKDTree(C[c, 0]).query(C[:, 0], workers=-1); amt = g.uniform(k0, k1, n)[j]; Q = C[c][j]; same = np.linalg.norm(C[:, 0] - Q[:, 0], axis=1) < .02; s = (Ln / np.maximum(Ln[c][j], 1e-4)).clip(0, 1.25)
     for q in range(1, KN): t = Q[:, 0] + (Q[:, q] - Q[:, 0]) * s[:, None]; a = (amt * u[q] ** pw * same)[:, None]; C[:, q] += (t - C[:, q]) * a
     return C
-C = clump(C, 18, .30, .90, 1.0); C = clump(C, 95, .05, .60, 1.3); C = clump(C, 420, .0, .45, 1.6); fly = g.random(m) < .035; C[fly, 1:] += (g.normal(0, .006, (fly.sum(), 1, 3)) + N[fly][:, None] * .007) * u[None, 1:, None] ** 1.5
-R['fur'] = C; R['fur_r'] = F(np.where(under_, .00022, .00034) * (1 - .34 * H) * g.uniform(.75, 1.25, m)); R['fur_h'] = F(np.concatenate([a[4] * 0 + (i == 1) for i, a in enumerate(L_)])); R['fur_u'] = under_
+C = clump(C, 16, .25, .80, 1.1); C = clump(C, 110, .05, .55, 1.4); C = clump(C, 620, .0, .38, 1.7); fly = g.random(m) < .035; C[fly, 1:] += (g.normal(0, .006, (fly.sum(), 1, 3)) + N[fly][:, None] * .007) * u[None, 1:, None] ** 1.5
+R['fur'] = C; R['fur_r'] = F(np.where(under_, .00019, .00028) * (1 - .30 * H) * g.uniform(.75, 1.25, m)); R['fur_h'] = F(np.concatenate([a[4] * 0 + (i == 1) for i, a in enumerate(L_)])); R['fur_u'] = under_
 for s, (o, M) in FOOT.items(): R['foot' + s] = F(np.vstack([np.hstack([M * SK, o[:, None]]), [0, 0, 0, 1]]))
 np.savez(OUT, **R); say('saved')

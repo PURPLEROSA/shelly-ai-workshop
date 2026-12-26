@@ -46,7 +46,7 @@ def furmat(name, warm=0., hi=1.):
     m, t = material(name)
     if t:
         h = t.n('ShaderNodeBsdfHairPrincipled'); h.model = 'CHIANG'; h.parametrization = 'COLOR'; hi_ = t.n('ShaderNodeHairInfo'); u, rn = hi_.outputs['Intercept'], hi_.outputs['Random']
-        c = t.mix(t.rng(u, .05, .70), (.74, .65, .52, 1), (.945, .930, .900, 1)); c = t.mix(t.mul(t.m('GREATER_THAN', rn, .80), .35), c, (.92, .86, .76, 1)); t.put(h.inputs['Color'], c)
+        c = t.mix(t.rng(u, .05, .70), (.86, .80, .69, 1), (.965, .952, .925, 1)); c = t.mix(t.mul(t.m('GREATER_THAN', rn, .84), .35), c, (.93, .875, .77, 1)); t.put(h.inputs['Color'], c)
         for k, v in (('Roughness', .38), ('Radial Roughness', .55), ('Coat', .12), ('IOR', 1.50), ('Random Roughness', .25)):
             if k in h.inputs: h.inputs[k].default_value = v
         t.out(h)
@@ -54,7 +54,7 @@ def furmat(name, warm=0., hi=1.):
 def skinmat():
     m, t = material('pb_skin')
     if t:
-        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, (.42, .36, .29, 1), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), t.mix(mo, (.32,) * 3 + (1,), (.58,) * 3 + (1,))), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, t.m('SUBTRACT', .35, t.mul(mo, .27))), 'Coat Roughness': .22}))
+        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, (.60, .54, .46, 1), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), t.mix(mo, (.32,) * 3 + (1,), (.58,) * 3 + (1,))), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, t.m('SUBTRACT', .35, t.mul(mo, .27))), 'Coat Roughness': .22}))
     return m
 def bear(b=None):
     b = np.load(BB + '/bear.npz') if b is None else b; O = []; add = O.append
@@ -63,7 +63,7 @@ def bear(b=None):
     if t: o = t.ob(); v = t.voro(o, 520., 'DISTANCE_TO_EDGE'); t.out(t.pbr((.012, .011, .012), t.rng(v, 0, .3, .42, .24), 0., Normal=t.bump(t.rng(v, 0, .22), .00035, .6), **{'Coat Weight': .35, 'Coat Roughness': .28}))
     add(obj(mesh('bear_nose', b['nose_v'], b['nose_f'], mats=m, normals=b['nose_n'])));
     m, t = material('pb_eyeb')
-    if t: o = t.ob(); y = t.sep(o)[1]; r = t.m('ARCCOSINE', y); c = t.mix(t.rng(r, .30, .34, 0, 1, True), (.001, .001, .001, 1), t.mix(t.rng(r, .34, .78), (.075, .032, .012, 1), (.014, .007, .004, 1))); c = t.mix(t.rng(r, .95, 1.25), c, (.045, .030, .026, 1)); t.out(t.pbr(c, .25, 0., **{'Coat Weight': 1., 'Coat Roughness': .01, 'Coat IOR': 1.45}))
+    if t: o = t.ob(); y = t.sep(o)[1]; r = t.m('ARCCOSINE', y); c = t.mix(t.rng(r, .30, .34, 0, 1, True), (.001, .001, .001, 1), t.mix(t.rng(r, .34, .78), (.034, .015, .007, 1), (.008, .004, .003, 1))); c = t.mix(t.rng(r, .95, 1.25), c, (.045, .030, .026, 1)); t.out(t.pbr(c, .25, 0., **{'Coat Weight': 1., 'Coat Roughness': .01, 'Coat IOR': 1.45}))
     a = np.linspace(0, np.pi, 40); v, f = lathe([(np.sin(q) + 1e-5, -np.cos(q)) for q in a], 48, False); v = v[:, [0, 2, 1]]; em = mesh('eye', v, [f[0][:, ::-1]], mats=m)
     for k, c in enumerate(b['eyes']): R = b['head_R'] @ np.array(Matrix.Rotation(rad(-16 if k else 16), 3, 'Z')); M = np.eye(4); M[:3, :3] = R * b['eye_r']; M[:3, 3] = c; o = obj(em, f'bear_eye{k}'); o.matrix_world = Matrix(M.tolist()); add(o)
     S = Soup(); 
