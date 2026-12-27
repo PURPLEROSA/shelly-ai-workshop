@@ -116,12 +116,33 @@ def face_idle(t):
     o['pelvis'] = np.stack([-2 + 1. * np.sin(1.3 * t), 1.5 * np.sin(.9 * t), 4 + 0 * t], -1); o['spine'] = np.stack([1.5 + 1.8 * np.sin(2 * np.pi * .42 * t - .6), 1.2 * np.sin(.9 * t + .5), 2 * n], -1); o['head'] = K(t, (-1.2, (0, 2, 2)), (.20, (0, 2, 3)), (.62, (-3, 5, 31)), (.80, (-3, 6, 34)), (1.30, (-3, 6, 34)), (1.62, (-6, 12, 35)), (3.2, (-6, 13, 35)), sm=.05); 
     for s, x, y in (('R', .15, .06), ('L', -.17, -.05)): o['f' + s] = np.stack([x * n, y * n, ANK[2] * n], -1); o['a' + s] = np.tile([0., 0, -4 if s == 'R' else 8], (len(t), 1)); o['h' + s] = np.tile([.33, .16, -.33], (len(t), 1)) + .008 * np.stack([np.sin(1.2 * t), np.cos(1.4 * t), np.sin(1.7 * t)], -1)
     o['spin'] = 0 * t; o['air'] = t > 99; o['blink'] = np.maximum(wink(t, 1.12, .075), .03 + .10 * st(1.3, 1.6, t)); o['ear'] = wink(t, 1.52, .045) + .6 * wink(t, 1.68, .045); return o
+class Flesh:
+    """Bones fold skin where flesh would only give. Round the neck and the shoulders the skin is relaxed as one sheet, head and body together, and its own relief is laid back on it (a delta mush); the coat follows."""
+    def __init__(s, V, N, nb_, root, vi, vw, cell=.011, rounds=int(os.environ.get('RELAX', 90))):
+        NU = unit(np.array([.017, .175, .275])); s.q = lambda P: (P - NK_) @ NU; near = np.linalg.norm(V - HC, axis=1) < .42; out = np.ones(len(V), bool); out[:nb_] = ~(near[:nb_] & (s.q(V[:nb_]) > .200)); k = np.nonzero(out & (V[:, 2] > 1.15))[0]                 # the end of the body's neck, inside the head, is not skin
+        k = s.spaced(V, k, cell); d, j = cKDTree(V[k]).query(V[k], k=14, workers=-1); k = k[((d < 2.4 * cell) & ((N[k][j] * N[k][:, None]).sum(2) > .2)).sum(1) >= 9]; s.r = V[k].astype(np.float64); s.vi, s.vw = vi[k], vw[k]; d, j = cKDTree(s.r).query(s.r, k=14, workers=-1); w = np.exp(-(d / (1.3 * cell)) ** 2) * (d < 3.2 * cell) * ((N[k][j] * N[k][:, None]).sum(2) > .2); from scipy.sparse import csr_matrix
+        s.W = csr_matrix(((w / w.sum(1, keepdims=True)).ravel(), j.ravel(), np.arange(0, j.size + 1, 14)), (len(k), len(k))); s.n = rounds; s.d = s.r - s.relax(s.r); T = cKDTree(s.r); s.at = [s.near(T, P) for P in (V, root)]; print('relaxed skin', len(k), 'points', flush=True)
+    def spaced(s, V, k, c):
+        """An even scatter of skin points, none closer to another than .8 c."""
+        g = np.random.default_rng(6); k = k[np.unique(np.floor(V[k] / (c * .5)).astype(int), axis=0, return_index=True)[1]]; k = k[g.permutation(len(k))]; nb = cKDTree(V[k]).query_ball_point(V[k], c * .8, workers=-1); ok = np.ones(len(k), bool)
+        for i, q in enumerate(nb):
+            if ok[i]: ok[q] = False; ok[i] = True
+        return k[ok]
+    def relax(s, x, n=None):
+        for _ in range(n or s.n): x = s.W @ x
+        return x
+    def mask(s, P): return (st(.46, .31, -(-cone(P.astype(F), (.03, .11, 1.52), SKB, 0., 0.))) * st(.375, .285, s.q(P))).astype(F)
+    def near(s, T, P): m = s.mask(P); k = np.nonzero(m > .002)[0]; d, j = T.query(P[k], k=5, workers=-1); w = 1 / (d + .003) ** 2; return k, j, (w / w.sum(1, keepdims=True)).astype(F), m[k]
+    def pose(s, Q):
+        """Rigid motions of the relaxed sheet, one for each of its points."""
+        M = blend(Q, s.vi, s.vw).astype(np.float64); R = M[:, :, :3]; p = np.einsum('nij,nj->ni', R, s.r) + M[:, :, 3]; u, _, v = np.linalg.svd(s.relax(R.reshape(-1, 9)).reshape(-1, 3, 3)); R = u @ v; p = s.relax(p) + np.einsum('nij,nj->ni', R, s.d); return s.relax(np.concatenate([R, (p - np.einsum('nij,nj->ni', R, s.r))[:, :, None]], 2).reshape(-1, 12), 5).reshape(-1, 3, 4).astype(F)
+    def mix(s, M, T, which): k, j, w, m = s.at[which]; M = M.copy(); M[k] += (np.einsum('nk,nkij->nij', w, T[j]) - M[k]) * m[:, None, None]; return M
 class Bear:
     """The groomed bear in any frame of a performance."""
     def __init__(s, npz=None, perf_=perf, frames=NJ, pre=1.0, keep=1.):
         s.b = b = dict(np.load(npz or BB + '/bear.npz')); s.perf = perf_
         if keep < 1: q = np.random.default_rng(1).random(len(b['fur'])) < keep; b['fur'], b['fur_r'], b['fur_h'] = b['fur'][q], b['fur_r'][q] / np.sqrt(keep) ** .9, b['fur_h'][q]
-        V = np.concatenate([b['body_v'], b['head_v']]); N = np.concatenate([b['body_n'], b['head_n']]); s.nb_ = len(b['body_v']); s.V = V; W = weights(V); s.vi, s.vw = top4(W); s.vf = fatmask(V); root = b['fur'][:, 0]; j = cKDTree(V).query(root, workers=-1)[1]; s.hi, s.hw = s.vi[j], s.vw[j]; s.hn = N[j].astype(F); s.hf = s.vf[j]; s.C = np.ascontiguousarray(b['fur'].astype(F)); s.L = np.linalg.norm(np.diff(s.C, axis=1), axis=2).sum(1).astype(F)
+        V = np.concatenate([b['body_v'], b['head_v']]); N = np.concatenate([b['body_n'], b['head_n']]); s.nb_ = len(b['body_v']); s.V = V; W = weights(V); s.vi, s.vw = top4(W); s.vf = fatmask(V); root = b['fur'][:, 0]; j = cKDTree(V).query(root, workers=-1)[1]; s.hi, s.hw = s.vi[j], s.vw[j]; s.flesh = Flesh(V, N, s.nb_, root, s.vi, s.vw); s.hn = N[j].astype(F); s.hf = s.vf[j]; s.C = np.ascontiguousarray(b['fur'].astype(F)); s.L = np.linalg.norm(np.diff(s.C, axis=1), axis=2).sum(1).astype(F)
         # eyelids: skin above and below each eye slides over the ball; ears: turn about their roots
         h = toH(b['head_v']); Rh = HB; s.lid = []; hr = toH(root); near = np.nonzero(b['fur_h'] > 0)[0]
         for sg, e in ((-1, 0), (1, 1)):
@@ -157,7 +178,7 @@ class Bear:
         return V, np.ascontiguousarray(C.astype(F))
     def frame(s, i):
         """Everything that bends, in the root's space, for frame i."""
-        V, C = s.express(float(s.o['blink'][i]), float(s.o['ear'][i])); Q = dq(s.S_[i]); fat = lambda nn, m: s.spread(s.fat[i], nn) * (np.clip(m, 0, 1) * .30)[:, None]; v = move(blend(Q, s.vi, s.vw), V) + fat(s.vn, s.vf); h = hairs(C, blend(Q, s.hi, s.hw), s.hn, s.L, fat(s.hnn, s.hf), s.spread(s.lag[i], s.hnn) * .55); return dict(body=v[:s.nb_], head=v[s.nb_:], fur=h, claws=move(blend(Q, s.ci, s.cw), s.cl))
+        V, C = s.express(float(s.o['blink'][i]), float(s.o['ear'][i])); Q = dq(s.S_[i]); fat = lambda nn, m: s.spread(s.fat[i], nn) * (np.clip(m, 0, 1) * .30)[:, None]; T = s.flesh.pose(Q); v = move(s.flesh.mix(blend(Q, s.vi, s.vw), T, 0), V) + fat(s.vn, s.vf); h = hairs(C, s.flesh.mix(blend(Q, s.hi, s.hw), T, 1), s.hn, s.L, fat(s.hnn, s.hf), s.spread(s.lag[i], s.hnn) * .55); return dict(body=v[:s.nb_], head=v[s.nb_:], fur=h, claws=move(blend(Q, s.ci, s.cw), s.cl))
     def rigid(s, i, n): M = s.S_[i][BI[n]].copy(); M[:3, 3] += s.root[i]; return M
 if __name__ == '__main__':
     import time; t0 = time.time(); B = Bear(); print('ready %.1fs' % (time.time() - t0)); t0 = time.time(); [B.frame(i) for i in (0, 12)]; print('two frames %.1fs' % (time.time() - t0)); print('lag cm', np.abs(B.lag).max((0, 1)) * 100, 'fat cm', (np.abs(B.fat) * .3).max((0, 1)) * 100)

@@ -19,7 +19,7 @@ Thirty seconds, 9:16, 24 fps, 120 beats a minute. One performance (`motion.py`) 
 | file | what it does |
 |---|---|
 | `src/pose.py` | proportions and joints of the bind pose |
-| `src/motion.py` | the jump and the opening look, IK, skin weights, dual-quaternion skinning, coat and fat on springs, eyelids, ears |
+| `src/motion.py` | the jump and the opening look, IK, skin weights, dual-quaternion skinning, skin relaxed round neck and shoulders, coat and fat on springs, eyelids, ears |
 | `src/puppet.py` | the posed bear as Blender objects, frame by frame |
 | `src/cams.py` | the twelve cameras and the opening close-up |
 | `src/props.py` | coolers, ice, ice pops, the people who watch |
@@ -45,7 +45,7 @@ Same performance, same twelve cameras, English captions, real light. The surroun
 | `src/beach.py` | the photograph as sky and light, its sun handed to a lamp, the concrete path, sand that takes the bear's shadow |
 | `src/real.py OUTDIR WxH SPP cams frames` | renders; skips pictures already on disk |
 | `src/finish.py EXRDIR OUTDIR cams` | photographic finish: clean-up along the camera path, lens bloom, AgX, print curve, fine grain |
-| `src/titles_fine.js OUTDIR [cameras in dark ink]` | quiet captions (Newsreader and Hanken Grotesk, SIL OFL, from `build/fonts`) |
+| `src/titles_fine.js OUTDIR [cameras in dark ink]` | quiet captions (Fraunces in its hairline cut and Hanken Grotesk, SIL OFL, from `build/fonts`) |
 
 ```
 export PH=/path/to/polyhaven BEAR=bear.npz
