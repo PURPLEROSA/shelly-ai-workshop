@@ -6,12 +6,12 @@ const src = f => `url(data:font/woff2;base64,${fs.readFileSync(`${F}/${f}.woff2`
 const fr = (style, w, size, lh, opsz) => `font:${style} ${w} ${size}px/${lh} FR;font-variation-settings:"opsz" ${opsz};`;                                   // Fraunces is drawn thinner the larger it is meant to be seen: the numerals take the hairline cut, small words a sturdier one
 const css = ['italic', 'normal'].map(s => `@font-face{font-family:FR;font-weight:100 900;font-style:${s};src:${src('fraunces-opsz-' + s)}}`).join('') + [300, 400].map(w => `@font-face{font-family:H;font-weight:${w};src:${src(`hanken-grotesk-${w}-normal`)}}`).join('') + `
 *{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;background:transparent;position:relative;overflow:hidden;color:#fff;font-feature-settings:"lnum"}
-.w{text-shadow:0 1px 3px rgba(35,25,30,.30),0 4px 38px rgba(35,25,30,.34)}.k{color:${INK}}
+.k{color:${INK}}
 .tag{position:absolute;left:${X}px;top:210px}.num{${fr('italic', 130, 322, .80, 144)}letter-spacing:-.02em;width:max-content}.name{${fr('normal', 300, 57, 1, 60)}letter-spacing:-.012em;margin-top:32px}.sub{font:300 34px/1.2 H;letter-spacing:.006em;margin-top:12px}
 .bar{position:relative;width:${BAR}px;height:2px;margin-top:26px}.bar:before{content:"";position:absolute;inset:0;background:currentColor;opacity:.32}.bar i{position:absolute;top:-1px;height:4px;width:${BAR / 12}px;background:currentColor}
 .hook{position:absolute;left:0;right:0;top:210px;text-align:center;word-spacing:.17em;color:${INK}}.hook .a{${fr('normal', 200, 140, 1, 144)}letter-spacing:-.028em}.hook .b{${fr('italic', 160, 140, 1, 144)}letter-spacing:-.022em;margin-top:22px}
 .band{word-spacing:.05em;position:absolute;left:0;right:0;top:800px;height:320px;background:#FFD0E0;color:#3B0A2A;text-align:center;display:flex;flex-direction:column;justify-content:center}.band .q{${fr('normal', 260, 82, 1, 110)}letter-spacing:-.022em}.band em{font-style:italic;margin-left:.05em}.band .c{font:400 32px/1 H;letter-spacing:.01em;margin-top:32px}
-.cell{position:absolute;${fr('italic', 220, 92, .8, 110)}}`;
+.w{text-shadow:0 0 26px rgba(70,28,20,.34),0 0 5px rgba(70,28,20,.16)}.cell{position:absolute;${fr('italic', 220, 92, .8, 110)}}`;
 (async () => {
   const br = await chromium.launch(), p = await br.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   const shot = async (n, h) => {
@@ -21,7 +21,7 @@ const css = ['italic', 'normal'].map(s => `@font-face{font-family:FR;font-weight
   };
   const hook = (a, b) => `<div class=hook><div class=a style="visibility:${a}">Same jump.</div><div class=b style="visibility:${b}">12 different films.</div></div>`; await shot('hook1', hook('visible', 'hidden')); await shot('hook2', hook('visible', 'visible')); await shot('hook3', hook('hidden', 'visible'));
   const ink = k => DARK.has(k + 1) ? 'k' : 'w';
-  for (let k = 0; k < 12; k++) await shot('n' + String(k + 1).padStart(2, '0'), `<div class="tag ${ink(k)}"><div class=num>${k + 1}</div><div class=name>${N[k][0]}</div><div class=sub>${N[k][1]}</div><div class=bar><i style="left:${k * BAR / 12}px"></i></div></div>`);
-  await shot('cells', N.map((_, k) => `<div class="cell ${ink(k)}" style="left:${(k % 3) * 360 + 24}px;top:${[0, 400, 1120, 1520][Math.floor(k / 3)] + 28}px">${k + 1}</div>`).join('')); await shot('band', `<div class=band><div class=q>Which number is <em>pure cinema?</em></div><div class=c>Shelly Or Gisser · SHOTCALLER · Blender + Claude</div></div>`);
+  for (let k = 0; k < 12; k++) await shot('n' + String(k + 1).padStart(2, '0'), `<div class="tag ${ink(k)}" style="${k == 11 ? 'left:650px;top:150px' : ''}"><div class=num>${k + 1}</div><div class=name>${N[k][0]}</div><div class=sub>${N[k][1]}</div><div class=bar><i style="left:${k * BAR / 12}px"></i></div></div>`);
+  await shot('cells', N.map((_, k) => `<div class="cell ${ink(k)}" style="left:${(k % 3) * 360 + (k == 11 ? 232 : 24)}px;top:${[0, 400, 1120, 1520][Math.floor(k / 3)] + 28}px">${k + 1}</div>`).join('')); await shot('band', `<div class=band><div class=q>Which number is <em>pure cinema?</em></div><div class=c>Shelly Or Gisser · SHOTCALLER · Blender + Claude</div></div>`);
   await br.close();
 })();
