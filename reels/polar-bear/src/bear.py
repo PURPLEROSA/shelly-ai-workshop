@@ -6,6 +6,10 @@ LIP = CubicSpline([.075, .100, .150, .200, .245, .285], [-.0400, -.0515, -.0655,
 def lipline(P):
     """Height of the mouth line: rises to the split under the nose, hangs a little to either side of it, then runs back to the corners."""
     x, y = np.abs(P[..., 0]), P[..., 1]; k = st(.205, .248, y); return (np.interp(y, LY, LZ) + k * (.0150 * np.exp(-(x / .0095) ** 1.5) - .0035 * np.exp(-((x - .024) / .012) ** 2))).astype(F)
+EN = unit(Rz(-.55) @ Ry(.22) @ np.array([.50, .84, .17])); EC = np.array([.0569, .1109, .0401]) - EN * .0035                      # the right eye: which way it looks, and the middle of the ball
+def eyeframe(P, s):
+    """Points seen from an eyeball: along the lids, straight out, up."""
+    m = np.array([s, 1, 1]); y = EN * m; x = unit(np.cross(y, (0, 0, 1.))); return (P - F(EC * m)) @ F(np.stack([x * s, y, np.cross(x, y)], 1))                # x is positive towards the ear on both sides
 def head(P):
     """Long flat skull running straight into a high-bridged muzzle; mouth shut, corners turned up. Distances in head space."""
     d = ell(P, (0, -.018, .004), (.104, .130, .096)); d = su(d, cone(P * F((1.04, 1, 1)), (0, .050, .020), (0, .228, -.022), .076, .043), .04); d = su(d, ell(P, (0, .240, -.028), (.043, .042, .034)), .022)
@@ -13,7 +17,7 @@ def head(P):
         d = su(d, ell(P, (s * .064, .006, -.036), (.056, .088, .060)), .035); d = su(d, ell(P, (s * .023, .238, -.046), (.026, .036, .025)), .012); d = su(d, ell(P, (s * .034, .175, -.050), (.022, .055, .022)), .02)                        # cheek, upper lip
         d = su(d, ell(P, (s * .044, .104, .056), (.022, .028, .010)), .018)                                                                                                  # brow
     j = cone(P, (0, .02, -.074), (0, .208, -.083), .050, .0265); d = su(d, j, .006); z = P[..., 2] - lipline(P); d = sub(d, np.maximum(np.maximum(np.abs(z) - .0012, .092 - P[..., 1]), -d - .010), .006)
-    for s in (-1, 1): q = P - F(EYE * (s, 1, 1)); d = sub(d, ell(q, (0, .004, 0), (.0134, .018, .0094), Rz(s * -.55) @ Ry(s * .22)), .004)
+    for s in (-1, 1): d = sub(d, ell(eyeframe(P, s), (0, 0, 0), (.0118, .0165, .0092)), .003)                                                  # a socket the ball fills to the edge from every side
     return d
 def ear(P, s):
     q = P - F((s * .094, -.058, .070)); q = q @ F(Ry(np.radians(s * 42)) @ Rx(np.radians(10))); return sub(ell(q, (0, 0, .008), (.032, .017, .033)), ell(q, (0, .018, .012), (.020, .014, .021)), .008)
@@ -46,6 +50,7 @@ def finer(v, f, n, near, F_, rounds=2):
         v, n, f = np.vstack([v, q]), np.vstack([n, m]), np.vstack(T).astype(f.dtype)
     e = 4e-4; k = near(v); G = np.stack([F_((v[k] + F(np.eye(3)[i] * e))) - F_((v[k] - F(np.eye(3)[i] * e))) for i in range(3)], 1); n[k] = unit(G); return F(v), f, F(n)
 def bymouth(v): p = toH(v); return (np.abs(p[:, 2] - lipline(p)) < .011) & (p[:, 1] > .070) & (np.abs(p[:, 0]) < .09)
+hf = hf[((hv[hf].mean(1) - np.array([.035, .135, 1.70])) @ unit(np.array([.017, .175, .275]))) > .165]                       # the head ends inside the collar of the body's coat
 hv, hf, hn = finer(hv, hf, hn, bymouth, headw); R.update(head_v=hv, head_f=hf, head_n=hn); say('head', len(hv))
 # ------------------------------------------------------------------ bare parts of the face
 def dist_head(P): return headw(P)
@@ -57,7 +62,7 @@ def lipway(p, n):
 w_ = lipway(p, hn_); tk = st(.088, .165, p[:, 1]); hu, hl = .0019 * tk + .0005, .0034 * tk + .0006
 mouthy = np.clip(np.where(w_ > 0, st(hu * 1.5, hu * .7, w_), st(hl * 1.4, hl * .75, -w_)) * st(.088, .104, p[:, 1]), 0, 1)                       # dark lips: a thin edge above, a little more below, thinning out towards the corners
 rim = np.zeros(len(p))
-for s in (-1, 1): q = (p - EYE * (s, 1, 1)) @ (Rz(s * -.55) @ Ry(s * .22)); rim = np.maximum(rim, st(1.32, 1.12, np.linalg.norm(q / (.0138, .018, .0102), axis=1)))
+for s in (-1, 1): q = eyeframe(p, s); rim = np.maximum(rim, st(1.12, .96, np.linalg.norm((q - (-.0035, 0, -.0006)) / (.0190, .022, .0142), axis=1)))                       # dark skin round the eye, drawn out to a corner towards the nose
 nose_c = np.array([0, .272, -.018]); nosey = st(.031, .0255, np.linalg.norm((p - nose_c) * (1, 1.0, 1.25), axis=1)) * st(-.050, -.042, p[:, 2])
 from scipy.spatial import cKDTree
 lip = mouthy; R['head_bare'] = F(np.clip(np.maximum.reduce([lip, rim, nosey]), 0, 1)); R['head_mouth'] = F(mouthy); say('masks', mouthy.mean().round(3), lip.mean().round(3))
@@ -67,11 +72,7 @@ def nose(P):
     for s in (-1, 1): d = su(d, ell(P, nose_c + (s * .0165, .000, -.003), (.0105, .0125, .0105)), .008); d = sub(d, ell(P, nose_c + (s * .0118, .0155, -.004), (.0052, .010, .0042), Ry(s * .5)), .004); d = sub(d, ell(P, nose_c + (s * .0210, .011, -.0065), (.007, .008, .0026), Ry(s * .5)), .004)
     return sub(d, np.maximum(np.abs(P[..., 0]) - .0008, P[..., 2] - nose_c[2] - .006), .0025) + .0005 * noise(P, 900.) * .6
 a, b, c = surf(nose, nose_c - (.045, .035, .048), nose_c + (.045, .04, .035), .0011); R.update(nose_v=F(fromH(a)), nose_f=b, nose_n=F(c @ HR_.T))
-eyes = []                                                                                # each eyeball sits so that a third of it shows
-for s in (-1, 1):
-    q = F((EYE * (s, 1, 1))[None]); o_ = q
-    for _ in range(12): q = q - grad(head, q, .002) * head(q)[:, None]
-    dr = unit(np.array([s * .42, .86, .22])); eyes.append(fromH(q[0] + dr * (.0118 - ER_)))
+eyes = [fromH(EC * (s, 1, 1)) for s in (-1, 1)]
 R['eyes'] = F(eyes); R['eye_r'] = F(ER_ * HS); R['head_R'] = F(HR_)
 cl = []                                                                                   # claws: short dark hooks
 for w, e, up in ((WR, ER, UPR), (WL, EL, UPL)):
@@ -104,9 +105,9 @@ L_.append((P, N, D, Ln, np.zeros(nb)))
 # head: velvet on the muzzle, longer over the cheeks and the back of the skull
 p = toH(hv); near_ = np.linalg.norm(hv - HC, axis=1); short = st(.02, .20, p[:, 1]); neck_ = lambda p: np.clip(st(-.01, -.13, p[:, 1]) + st(-.09, -.15, p[:, 2]) * st(.10, .02, p[:, 1]), 0, 1)                # where the head's velvet hands over to the coat of the body
 w = (1 - R['head_bare']) ** 2 * (1 - .74 * neck_(p)) * (1 + 2.2 * short) * (1 + 1.3 * st(-.065, -.085, p[:, 2])) * st(.180, .200, (hv - NK) @ NU) + 1e-7
-i, b = scatter(hv, hf, w, nh); P = (hv[hf[i]] * b[..., None]).sum(1); N = unit((hn[hf[i]] * b[..., None]).sum(1)); p = toH(P); bare = (R['head_bare'][hf[i]] * b).sum(1); k = (bare < .45) & (np.min([np.linalg.norm(p - EYE * (s, 1, 1), axis=1) for s in (-1, 1)], axis=0) > .0165); P, N, p, bare = P[k], N[k], p[k], bare[k]
-wl = lipway(p, N @ HR_); nearlip = st(.013, .003, np.abs(wl)) * st(.080, .105, p[:, 1]); Dh = np.stack([p[:, 0] * 2.2, -np.ones(len(p)) * .9 - 0 * p[:, 0], np.where(p[:, 2] < -.02, -.55, .10) * (1 - .8 * nearlip)], 1); eyeside = [np.linalg.norm(p - EYE * (s, 1, 1), axis=1) for s in (-1, 1)]
-for s_, e in zip((-1, 1), eyeside): k_ = st(.046, .020, e)[:, None]; o_ = p - EYE * (s_, 1, 1); Dh = Dh * (1 - k_) + k_ * (unit(o_) * 1.3 + np.array([0, -.35, 0]))                     # the coat parts around the eyes
+i, b = scatter(hv, hf, w, nh); P = (hv[hf[i]] * b[..., None]).sum(1); N = unit((hn[hf[i]] * b[..., None]).sum(1)); p = toH(P); bare = (R['head_bare'][hf[i]] * b).sum(1); k = (bare < .45) & (np.min([np.linalg.norm(p - EC * (s, 1, 1), axis=1) for s in (-1, 1)], axis=0) > .0165); P, N, p, bare = P[k], N[k], p[k], bare[k]
+wl = lipway(p, N @ HR_); nearlip = st(.013, .003, np.abs(wl)) * st(.080, .105, p[:, 1]); Dh = np.stack([p[:, 0] * 2.2, -np.ones(len(p)) * .9 - 0 * p[:, 0], np.where(p[:, 2] < -.02, -.55, .10) * (1 - .8 * nearlip)], 1); eyeside = [np.linalg.norm(p - EC * (s, 1, 1), axis=1) for s in (-1, 1)]
+for s_, e in zip((-1, 1), eyeside): k_ = st(.046, .020, e)[:, None]; o_ = p - EC * (s_, 1, 1); Dh = Dh * (1 - k_) + k_ * (unit(o_) * 1.3 + np.array([0, -.35, 0]))                     # the coat parts around the eyes
 fr = st(.26, .23, p[:, 1]); Dh[:, 0] *= fr; Dh = unit(Dh) @ HR_.T; nk = st(.02, -.10, p[:, 1]) + st(-.09, -.15, p[:, 2]); Dh = unit(Dh * (1 - np.clip(nk, 0, 1))[:, None] + np.clip(nk, 0, 1)[:, None] * np.array([0, -.25, -1.]))
 isear = np.maximum(st(.012, .002, ear(p.astype(F), 1)), st(.012, .002, ear(p.astype(F), -1))) * (p[:, 2] > .06); Lh = np.interp(p[:, 1], [-.12, -.02, .06, .12, .18, .26], [.056, .044, .027, .0135, .0085, .0056]); Lh = np.where((p[:, 2] < -.03) & (p[:, 1] < .08), np.maximum(Lh, .036), Lh); Lh = Lh * (1 - isear) + .019 * isear
 for e in eyeside: Lh *= .12 + .88 * st(.017, .052, e) ** .9
@@ -128,7 +129,8 @@ def clump(C, spacing, k0, k1, pw):
 C = clump(C, 16, .25, .80, 1.1); C = clump(C, 110, .05, .55, 1.4); C = clump(C, 620, .0, .38, 1.7); fly = g.random(m) < .035; C[fly, 1:] += (g.normal(0, .006, (fly.sum(), 1, 3)) + N[fly][:, None] * .007) * u[None, 1:, None] ** 1.5
 over = np.zeros(m, bool)
 for s_ in (-1, 1):                                                                              # no strand may lie across an eye
-    q = (toH(C.reshape(-1, 3)) - EYE * (s_, 1, 1)) @ (Rz(s_ * -.55) @ Ry(s_ * .22)); over |= (((q[:, 0] / .0150) ** 2 + (q[:, 2] / .0116) ** 2 < 1) & (q[:, 1] > 0) & (q[:, 1] < .06)).reshape(m, KN)[:, 2:].any(1)
+    q = eyeframe(toH(C.reshape(-1, 3)), s_); over |= (((q[:, 0] / .0150) ** 2 + (q[:, 2] / .0112) ** 2 < 1) & (q[:, 1] > 0) & (q[:, 1] < .06)).reshape(m, KN)[:, 2:].any(1)
+    q = toH(C.reshape(-1, 3)) - EC * (s_, 1, 1); over |= (((q[:, 0] / .0135) ** 2 + (q[:, 2] / .0110) ** 2 < 1) & (q[:, 1] > .004) & (q[:, 1] < .08)).reshape(m, KN)[:, 1:].any(1)          # nor in front of it when the bear faces the lens
 say('over the eyes', over.sum()); C[over] = C[over][:, :1] + (C[over] - C[over][:, :1]) * .12
 R['fur'] = C; R['fur_r'] = F(np.where(under_, .00019, .00028) * (1 - .30 * H) * g.uniform(.75, 1.25, m)); R['fur_h'] = F(np.concatenate([a[4] * 0 + (i == 1) for i, a in enumerate(L_)])); R['fur_u'] = under_
 for s, (o, M) in FOOT.items(): R['foot' + s] = F(np.vstack([np.hstack([M * SK, o[:, None]]), [0, 0, 0, 1]]))

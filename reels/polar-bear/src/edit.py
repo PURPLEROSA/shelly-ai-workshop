@@ -49,7 +49,7 @@ def frame(n):
         I = pic(0, f).astype(np.float32); I = over(I, T['hook1'], ease((f - 1) / 4), 1 + .10 * (1 - ease((f - 1) / 6)), 0, 0, (540, 1250)) if f < 24 else over(I, T['hook2'], 1.); 
         return over(I, T['hook2'], ease((f - 20) / 4), 1., 0, 26 * (1 - ease((f - 20) / 5))) if 20 <= f < 24 else I
     if b <= 12: return over(pic(b, f).astype(np.float32), T[f'n{b:02d}'], ease((f + 1) / 3), 1 + .34 * (1 - float(back((f + 1) / 6))), 0, 0, (64, 330))
-    k = n - 13 * NJ; I = grid(f, k); I = over(I, T['cells'], ease((k - 9) / 5)); return over(I, T['band'], ease((k - 12) / 3), 1, (1 - ease((k - 12) / 8)) * -W)
+    k = n - 13 * NJ; I = grid(f, k); I = over(I, T['cells'], ease((k - 9) / 5)); return over(I, T['band'], ease((k - 8) / 7), 1, (1 - ease((k - 8) / 10)) * -30) if FINE else over(I, T['band'], ease((k - 12) / 3), 1, (1 - ease((k - 12) / 8)) * -W)
 if __name__ == '__main__':
     p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-ss', str(a_ / FPS), '-i', WAV, '-map', '0:v', '-map', '1:a', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', CRF, '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-shortest', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
     for n in range(a_, b_ + 1): p.stdin.write(np.clip(frame(n) + .5, 0, 255).astype(np.uint8).tobytes())
