@@ -149,6 +149,12 @@ class Bear:
             Ey = Rz(sg * -.55) @ Ry(sg * .22); c = toH(b['eyes'][e]); f = lambda q: (lambda l: (st(.036, .021, np.abs(l[:, 0])) * np.where(l[:, 2] > 0, st(.062, .013, l[:, 2]), st(.030, .012, -l[:, 2])) * st(.050, .034, np.abs(l[:, 1])), l))((q - EYE * (sg, 1, 1)) @ Ey); w, l = f(h); k = np.nonzero(w > 1e-3)[0]; wr, lr = f(hr[near]); kr = np.nonzero(wr > 1e-3)[0]; s.lid.append((k, w[k], l[k], near[kr], wr[kr], lr[kr], Ey, EYE * (sg, 1, 1), c))
         s.earv = []
         for sg in (-1, 1): ew = lambda q: st(.060, .040, np.linalg.norm(q - np.array([sg * .094, -.058, .088]), axis=1)) * st(.055, .075, q[:, 2]); w = ew(h); k = np.nonzero(w > 1e-3)[0]; wr = ew(hr[near]); kr = np.nonzero(wr > 1e-3)[0]; s.earv.append((k, w[k], near[kr], wr[kr], np.array([sg * .094, -.058, .066])))
+        bad = np.zeros(len(s.C), bool)
+        for bl in (.03, .08, .13):                                                                # a lid at rest moves a little, and must not carry a strand onto the ball
+            C_ = s.express(bl, 0.)[1]
+            for (k, w, l, kr, wr, lr, Ey, E0, c), sg in zip(s.lid, (-1, 1)):
+                near_ = np.nonzero(np.linalg.norm(hr - c, axis=1) < .075)[0]; q = toH(C_[near_].reshape(-1, 3)) - c.astype(F); e_ = q @ Ey.astype(F); hit = ((e_[:, 0] / .0125) ** 2 + (e_[:, 2] / .0100) ** 2 < 1) & (e_[:, 1] > 0) & (e_[:, 1] < .06) | ((q[:, 0] / .0125) ** 2 + (q[:, 2] / .0100) ** 2 < 1) & (q[:, 1] > .004) & (q[:, 1] < .08); bad[near_] |= hit.reshape(len(near_), -1).any(1)
+        s.C[bad] = s.C[bad][:, :1] - .012 * s.hn[bad][:, None]; s.lid = [(k, w, l, kr[~bad[kr]], wr[~bad[kr]], lr[~bad[kr]], *r) for k, w, l, kr, wr, lr, *r in s.lid]; print('strands kept off the eyes', int(bad.sum()), flush=True)
         cl = b['claws'].reshape(-1, 3); s.cl = cl; ci = np.where(cl[:, 0] > 0, BI['pawR'], BI['pawL']).astype(np.int32); s.ci = np.stack([ci] * 4, 1); s.cw = np.tile(F([1, 0, 0, 0]), (len(cl), 1))
         s.S_, s.root, s.o = s.bones(np.arange(frames) / FPS)
         # springs on a few thousand skin points: the coat (slow, loose) and the fat (quicker, damped)
