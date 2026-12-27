@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const out = process.argv[2], F = path.join(__dirname, '../build/fonts'), INK = '#2A1B1A', DARK = new Set((process.argv[3] || '').split(',').filter(Boolean).map(Number)); fs.mkdirSync(out, { recursive: true });   // cameras whose sky is too bright for white
 const N = [['Tracking shot', 'running ahead of him'], ['Low angle', 'left on the ground'], ['Top shot', 'straight down'], ['Dutch angle', 'crooked on purpose'], ['Rack focus', 'focus jumps too'], ['Silhouette', 'into the sun'], ['Crash zoom', 'straight to the face'], ['Skate cam', 'bolted to the boot'], ['Dolly zoom', 'the beach runs away'], ['360° orbit', 'all the way round'], ['FPV drone', 'under the arms'], ['POV', 'from the bear’s head']];
-const src = f => `url(data:font/woff2;base64,${fs.readFileSync(`${F}/${f}.woff2`).toString('base64')})`, X = 74, BAR = 276;
+const src = f => `url(data:font/woff2;base64,${fs.readFileSync(`${F}/${f}.woff2`).toString('base64')})`, X = 74, BAR = 204;
 const fr = (style, w, size, lh, opsz) => `font:${style} ${w} ${size}px/${lh} FR;font-variation-settings:"opsz" ${opsz};`;                                   // Fraunces is drawn thinner the larger it is meant to be seen: the numerals take the hairline cut, small words a sturdier one
 const css = ['italic', 'normal'].map(s => `@font-face{font-family:FR;font-weight:100 900;font-style:${s};src:${src('fraunces-opsz-' + s)}}`).join('') + [300, 400].map(w => `@font-face{font-family:H;font-weight:${w};src:${src(`hanken-grotesk-${w}-normal`)}}`).join('') + `
 *{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;background:transparent;position:relative;overflow:hidden;color:#fff;font-feature-settings:"lnum"}

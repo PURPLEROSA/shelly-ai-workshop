@@ -39,11 +39,17 @@ def grid(f, k):
     for v in (CW, 2 * CW): I[:, v - RW:v + RW] = RULE
     for v in (400, 1520): I[v - RW:v + RW] = RULE
     return I
+def behind(I, J):
+    """Puts what was drawn on J behind the bear: warm fur against a blue sky is a clean key."""
+    q = cv2.GaussianBlur(I, (0, 0), 1.2); t = np.clip((q[..., 2] - q[..., 0] + 14) / 22, 0, 1)[..., None]; t = t * t * (3 - 2 * t); return J * (1 - t) + I * t
 def frame(n):
     b, f = divmod(n, NJ)
     if FINE and b <= 12:
         I = pic(b, f).astype(np.float32); up = lambda a, d=9.: ease((f - a) / d)
-        if b: return over(I, T[f'n{b:02d}'], up(-1, 6), 1, 0, 22 * (1 - up(-1, 10)))
+        if b:
+            J = over(I.copy(), T[f'n{b:02d}'], up(-1, 6), 1, 0, 22 * (1 - up(-1, 10)))
+            if b == 8: J[:482] = behind(I[:482], J[:482])                                       # the arm passes in front of the number
+            return J
         return over(I, T['hook1'], up(1), 1, 0, 24 * (1 - up(1, 13))) if f < 20 else over(over(I, T['hook1']), T['hook3'], up(20), 1, 0, 24 * (1 - up(20, 13)))
     if b == 0:
         I = pic(0, f).astype(np.float32); I = over(I, T['hook1'], ease((f - 1) / 4), 1 + .10 * (1 - ease((f - 1) / 6)), 0, 0, (540, 1250)) if f < 24 else over(I, T['hook2'], 1.); 
