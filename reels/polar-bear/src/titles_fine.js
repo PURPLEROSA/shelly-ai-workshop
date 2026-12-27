@@ -7,7 +7,7 @@ const css = [[300, 'normal'], [300, 'italic'], [400, 'normal'], [400, 'italic']]
 .w{text-shadow:0 1px 3px rgba(35,25,30,.30),0 4px 38px rgba(35,25,30,.34)}.k{color:${INK}}
 .tag{position:absolute;left:70px;top:236px}.num{font-family:N;font-weight:300;font-style:italic;font-size:264px;line-height:.74;letter-spacing:-12px;margin-left:-8px;height:196px;font-feature-settings:"lnum"}.name{font-weight:500;font-size:54px;line-height:1;margin-top:44px;letter-spacing:-.8px}.sub{font-weight:400;font-size:37px;line-height:1.1;margin-top:14px}
 .dots{display:flex;gap:7px;margin-top:30px}.dots i{width:20px;height:3px;background:currentColor;opacity:.34}.dots i.on{opacity:.75}.dots i.now{opacity:1;width:46px}
-.hook{position:absolute;left:0;right:0;top:252px;text-align:center;font-family:N;font-size:142px;line-height:1.0;letter-spacing:-4px;color:${INK};font-feature-settings:"lnum"}.hook .a{font-weight:400}.hook .b{font-weight:300;font-style:italic}
+.hook{position:absolute;left:0;right:0;top:252px;text-align:center;font-family:N;font-size:142px;line-height:1.0;letter-spacing:-4px;color:${INK};font-feature-settings:"lnum"}.hook .a{font-weight:400;position:relative;top:-26px}.hook .b{font-weight:300;font-style:italic}
 .band{position:absolute;left:0;right:0;top:800px;height:320px;background:#FFD0E0;color:#3B0A2A;text-align:center;display:flex;flex-direction:column;justify-content:center}.band .q{font-family:N;font-weight:400;font-size:84px;line-height:1;letter-spacing:-2.4px}.band .q em{font-weight:300}.band .c{font-weight:500;font-size:33px;margin-top:30px}
 .cell{position:absolute;font-family:N;font-weight:400;font-style:italic;font-size:86px;line-height:.8;font-feature-settings:"lnum"}`;
 (async () => {
