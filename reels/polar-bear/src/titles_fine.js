@@ -9,7 +9,7 @@ const css = ['italic', 'normal'].map(s => `@font-face{font-family:FR;font-weight
 .w{text-shadow:0 1px 3px rgba(35,25,30,.30),0 4px 38px rgba(35,25,30,.34)}.k{color:${INK}}
 .tag{position:absolute;left:${X}px;top:210px}.num{${fr('italic', 130, 322, .80, 144)}letter-spacing:-.02em;width:max-content}.name{${fr('normal', 300, 57, 1, 60)}letter-spacing:-.012em;margin-top:32px}.sub{font:300 34px/1.2 H;letter-spacing:.006em;margin-top:12px}
 .bar{position:relative;width:${BAR}px;height:2px;margin-top:26px}.bar:before{content:"";position:absolute;inset:0;background:currentColor;opacity:.32}.bar i{position:absolute;top:-1px;height:4px;width:${BAR / 12}px;background:currentColor}
-.hook{position:absolute;left:0;right:0;top:222px;text-align:center;word-spacing:.09em;color:${INK}}.hook .a{${fr('normal', 200, 140, 1, 144)}letter-spacing:-.028em}.hook .b{${fr('italic', 160, 140, 1, 144)}letter-spacing:-.022em;margin-top:22px}
+.hook{position:absolute;left:0;right:0;top:210px;text-align:center;word-spacing:.17em;color:${INK}}.hook .a{${fr('normal', 200, 140, 1, 144)}letter-spacing:-.028em}.hook .b{${fr('italic', 160, 140, 1, 144)}letter-spacing:-.022em;margin-top:22px}
 .band{word-spacing:.05em;position:absolute;left:0;right:0;top:800px;height:320px;background:#FFD0E0;color:#3B0A2A;text-align:center;display:flex;flex-direction:column;justify-content:center}.band .q{${fr('normal', 260, 82, 1, 110)}letter-spacing:-.022em}.band em{font-style:italic;margin-left:.05em}.band .c{font:400 32px/1 H;letter-spacing:.01em;margin-top:32px}
 .cell{position:absolute;${fr('italic', 220, 92, .8, 110)}}`;
 (async () => {
