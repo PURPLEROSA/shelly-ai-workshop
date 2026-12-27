@@ -48,7 +48,7 @@ def frame(n):
         I = pic(b, f).astype(np.float32); up = lambda a, d=9.: ease((f - a) / d)
         if b:
             J = over(I.copy(), T[f'n{b:02d}'], up(-1, 6), 1, 0, 22 * (1 - up(-1, 10)))
-            if b == 8: J[:482] = behind(I[:482], J[:482])                                       # the arm passes in front of the number
+            if b == 8: J[:700] = behind(I[:700], J[:700])                                       # the arm passes in front of the caption, as on a magazine cover
             return J
         return over(I, T['hook1'], up(1), 1, 0, 24 * (1 - up(1, 13))) if f < 20 else over(over(I, T['hook1']), T['hook3'], up(20), 1, 0, 24 * (1 - up(20, 13)))
     if b == 0:
