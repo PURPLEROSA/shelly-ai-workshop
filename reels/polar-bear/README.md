@@ -45,12 +45,14 @@ Same performance, same twelve cameras, English captions, real light. The surroun
 | `src/beach.py` | the photograph as sky and light, its sun handed to a lamp, the concrete path, sand that takes the bear's shadow |
 | `src/real.py OUTDIR WxH SPP cams frames` | renders; skips pictures already on disk |
 | `src/finish.py EXRDIR OUTDIR cams` | photographic finish: clean-up along the camera path, lens bloom, AgX, print curve, fine grain |
+| `src/retouch.py CAMS.npz PNGDIR OUTDIR cams` | opens the small dark fold in each armpit while the bear crouches; its place is known in 3D and projected into every camera |
 | `src/titles_fine.js OUTDIR [cameras in dark ink]` | quiet captions (Fraunces in its hairline cut and Hanken Grotesk, SIL OFL, from `build/fonts`) |
 
 ```
 export PH=/path/to/polyhaven BEAR=bear.npz
 python real.py EXR 900x1600 8 all 0-47 && python real.py EXR 900x1600 8 0 0-47
 python finish.py EXR PNG all && python finish.py EXR PNG 0
+python retouch.py EXR/cams.npz PNG PNG 1,2,4-6,8-11
 node titles_fine.js titles 1,2,4,5,6,7,8,9,10,11,12 && FINE=1 python edit.py PNG EXR titles score.wav reel.mp4
 ```
 
