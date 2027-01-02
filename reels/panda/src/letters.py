@@ -32,7 +32,7 @@ def letter(c, h=.013, flat=.94):
     def fn(P):
         d, r = dist2(P, c, .05); z = P[..., 2] / flat; return np.sqrt(np.maximum(d, 0) ** 2 + z * z) - r - .010 * np.exp(-(z / .10) ** 2)
     return surf(fn, (-.05, -.06, -.20), (width(c) + .05, 1.06, .20), h)
-def layout(text, gap=-.035, space=.20, bob=.0, seed=1):
+def layout(text, gap=-.035, space=.33, bob=.0, seed=1):
     """x of every letter; letters press against each other."""
     x = 0; o = []; g = np.random.default_rng(seed)
     for i, c in enumerate(text):
