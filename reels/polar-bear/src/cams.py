@@ -41,7 +41,7 @@ def cameras(t, A=None):
     # 11  fpv drone: chases, dives under the wheels, turns to watch the landing
     p = K(t, (-.2, (1.7, -11.6, 3.7)), (.0, (1.2, -9.4, 3.0)), (.5, (.2, -4.9, 1.55)), (.8, (-.72, -2.2, .82)), (1.0, (-1.08, -.25, .74)), (1.2, (-1.2, 1.9, .86)), (1.5, (-1.0, 4.7, 1.2)), (2.0, (-.7, 7.4, 1.45)), (2.2, (-.7, 8.3, 1.5)), sm=.05); b = A.at(A.soft('hip', .03), t) + np.array([0, 0, .28]); roll = K(t, (0, -9), (.45, 10), (.85, -16), (1.0, -22), (1.2, -10), (1.5, 6), (2, -4), sm=.06)[:, 0]; put(11, 'FPV DRONE', p, b, 18, 8., roll, foc=np.clip(np.linalg.norm(b - p, axis=1), .8, 9), card=.5)
     # 12  through the bear's own eyes
-    hR = A.at(A.hrot, t); e = np.einsum('nij,j->ni', hR, np.array([.0, -.055, .200]) * HS) + A.at('head', t) - np.einsum('nij,j->ni', hR, np.array([0, .06, 0]) * HS); g = K(t, (-.2, (.0, 3.3, .75)), (.35, (0, 2.7, .3)), (.62, (0, 2.6, .9)), (1.0, (.03, 1.9, -1.30)), (1.3, (.02, 1.9, -1.25)), (1.55, (0, 2.6, -.7)), (2.2, (0, 5., .3)), sm=.06); put(12, 'POV', e, e + unit(g), 16.5, 8., K(t, (0, 2), (.7, -4), (1.2, 4), (1.6, -5), (2.2, 2), sm=.08)[:, 0], foc=1.3, card=.4)
+    hR = A.at(A.hrot, t); e = np.einsum('nij,j->ni', hR, np.array(POVP) * HS) + A.at('head', t) - np.einsum('nij,j->ni', hR, np.array([0, .06, 0]) * HS); g = K(t, (-.2, (.0, 3.3, .75)), (.35, (0, 2.7, .3)), (.62, (0, 2.6, .9)), (1.0, (.03, 1.9, -1.30)), (1.3, (.02, 1.9, -1.25)), (1.55, (0, 2.6, -.7)), (2.2, (0, 5., .3)), sm=.06); put(12, 'POV', e, e + unit(g), 16.5, 8., K(t, (0, 2), (.7, -4), (1.2, 4), (1.6, -5), (2.2, 2), sm=.08)[:, 0], foc=1.3, card=.4)
     return O
 def face_camera(t):
     """Camera 0, the opening: a slow push towards a bear who has just noticed you."""

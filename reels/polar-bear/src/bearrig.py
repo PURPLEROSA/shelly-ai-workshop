@@ -1,6 +1,6 @@
 """The bear and its skates as Blender objects, with their materials."""
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); BB = os.path.join(os.path.dirname(HERE), 'build'); sys.path.insert(0, os.path.join(HERE, '../../roller-3d/src'))
-from bl import *
+from bl import *; from pose import EYT, CLAW
 def simple(name, col, rough=.4, metal=0., bump=0., scale=400., tint=0., **k):
     m, t = material(name)
     if t:
@@ -41,12 +41,14 @@ def brand(M, tag):
     import world as W; me = bpy.data.meshes.get('sk8_brand') or W.letters('SHOTCALLER', .0165, .0006, simple('pb_ink', (.80, .03, .20), .3, **{'Coat Weight': .3}), 'sk8_brand', .0001); out = []
     for s in (-1, 1): o = obj(me, f'sk8_brand{tag}{s}'); o.matrix_world = Matrix(np.asarray(M, float).tolist()) @ Matrix.Translation((s * .0164, .005, .0690)) @ Matrix.Rotation(rad(90 * s), 4, 'Z') @ Matrix.Rotation(rad(90), 4, 'X'); out.append(o)
     return out
-def furmat(name, warm=0., hi=1.):
+def furmat(name, inked=False):
     """White fur has no pigment: it is clear, hollow hair that scatters light. Slightly cream at the root, clean at the tip."""
     m, t = material(name)
     if t:
         h = t.n('ShaderNodeBsdfHairPrincipled'); h.model = 'CHIANG'; h.parametrization = 'COLOR'; hi_ = t.n('ShaderNodeHairInfo'); u, rn = hi_.outputs['Intercept'], hi_.outputs['Random']
-        c = t.mix(t.rng(u, .05, .70), (.86, .80, .69, 1), (.965, .952, .925, 1)); c = t.mix(t.mul(t.m('GREATER_THAN', rn, .84), .35), c, (.93, .875, .77, 1)); t.put(h.inputs['Color'], c)
+        c = t.mix(t.rng(u, .05, .70), (.86, .80, .69, 1), (.965, .952, .925, 1)); c = t.mix(t.mul(t.m('GREATER_THAN', rn, .84), .35), c, (.93, .875, .77, 1))
+        if inked: k = t.mix(t.rng(u, .30, 1.), (.0048, .0042, .0042, 1), (.0125, .0098, .0088, 1)); k = t.mix(t.mul(t.m('GREATER_THAN', rn, .90), .5), k, (.026, .019, .015, 1)); c = t.mix(t.attr('ink'), c, k)                    # black hair is a very dark brown, paler where the sun has been at the tips
+        t.put(h.inputs['Color'], c)
         for k, v in (('Roughness', .38), ('Radial Roughness', .55), ('Coat', .12), ('IOR', 1.50), ('Random Roughness', .25)):
             if k in h.inputs: h.inputs[k].default_value = v
         t.out(h)
@@ -54,22 +56,22 @@ def furmat(name, warm=0., hi=1.):
 def skinmat():
     m, t = material('pb_skin')
     if t:
-        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, (.60, .54, .46, 1), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), t.mix(mo, (.32,) * 3 + (1,), (.58,) * 3 + (1,))), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, t.m('SUBTRACT', .35, t.mul(mo, .27))), 'Coat Roughness': .22}))
+        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, t.mix(t.attr('ink'), (.60, .54, .46, 1), (.022, .018, .017, 1)), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), t.mix(mo, (.32,) * 3 + (1,), (.58,) * 3 + (1,))), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, t.m('SUBTRACT', .35, t.mul(mo, .27))), 'Coat Roughness': .22}))
     return m
 def bear(b=None):
-    b = np.load(BB + '/bear.npz') if b is None else b; O = []; add = O.append
-    add(obj(mesh('bear_body', b['body_v'], b['body_f'], mats=skinmat(), attrs=dict(bare=np.zeros(len(b['body_v'])), mouth=np.zeros(len(b['body_v'])), rest=b['body_v'])))); add(obj(mesh('bear_head', b['head_v'], b['head_f'], mats=skinmat(), attrs=dict(bare=b['head_bare'], mouth=b['head_mouth'], rest=b['head_v']))))
+    b = np.load(os.environ.get('BEAR') or BB + '/bear.npz') if b is None else b; O = []; add = O.append; inked = 'fur_ink' in b; ink_ = lambda k: b[k + '_ink'] if inked else np.zeros(len(b[k + '_v']))
+    add(obj(mesh('bear_body', b['body_v'], b['body_f'], mats=skinmat(), attrs=dict(bare=np.zeros(len(b['body_v'])), mouth=np.zeros(len(b['body_v'])), rest=b['body_v'], ink=ink_('body'))))); add(obj(mesh('bear_head', b['head_v'], b['head_f'], mats=skinmat(), attrs=dict(bare=b['head_bare'], mouth=b['head_mouth'], rest=b['head_v'], ink=ink_('head')))))
     m, t = material('pb_nose')
     if t: o = t.ob(); v = t.voro(o, 520., 'DISTANCE_TO_EDGE'); t.out(t.pbr((.012, .011, .012), t.rng(v, 0, .3, .42, .24), 0., Normal=t.bump(t.rng(v, 0, .22), .00035, .6), **{'Coat Weight': .35, 'Coat Roughness': .28}))
     add(obj(mesh('bear_nose', b['nose_v'], b['nose_f'], mats=m, normals=b['nose_n'])));
     m, t = material('pb_eyeb')
     if t: o = t.ob(); y = t.sep(o)[1]; r = t.m('ARCCOSINE', y); c = t.mix(t.rng(r, .30, .34, 0, 1, True), (.001, .001, .001, 1), t.mix(t.rng(r, .34, .78), (.034, .015, .007, 1), (.008, .004, .003, 1))); c = t.mix(t.rng(r, .95, 1.25), c, (.045, .030, .026, 1)); t.out(t.pbr(c, .25, 0., **{'Coat Weight': 1., 'Coat Roughness': .01, 'Coat IOR': 1.45}))
     a = np.linspace(0, np.pi, 40); v, f = lathe([(np.sin(q) + 1e-5, -np.cos(q)) for q in a], 48, False); v = v[:, [0, 2, 1]]; em = mesh('eye', v, [f[0][:, ::-1]], mats=m)
-    for k, c in enumerate(b['eyes']): R = b['head_R'] @ np.array(Matrix.Rotation(rad(-16 if k else 16), 3, 'Z')); M = np.eye(4); M[:3, :3] = R * b['eye_r']; M[:3, 3] = c; o = obj(em, f'bear_eye{k}'); o.matrix_world = Matrix(M.tolist()); add(o)
+    for k, c in enumerate(b['eyes']): R = b['head_R'] @ np.array(Matrix.Rotation(rad(-EYT if k else EYT), 3, 'Z')); M = np.eye(4); M[:3, :3] = R * b['eye_r']; M[:3, 3] = c; o = obj(em, f'bear_eye{k}'); o.matrix_world = Matrix(M.tolist()); add(o)
     S = Soup(); 
     for q in b['claws']:
         w = (.0062, .0056, .0040, .0008); [S.tube(q[i], q[i + 1], w[i], 'claw', 14, w[i + 1]) for i in range(3)]
-    add(S.build('bear_claws', lambda n: simple('pb_claw', (.030, .024, .020), .28, **{'Coat Weight': .4})))
-    P, r, H = b['fur'], b['fur_r'], b['fur_h']; n, k, _ = P.shape; cu = bpy.data.hair_curves.new('bear_fur'); cu.add_curves([k] * n); u = np.linspace(0, 1, k); taper = 1 - .82 * u ** 2.2; W = float(os.environ.get('THICK', 1.)); at = cu.attributes.get('radius') or cu.attributes.new('radius', 'FLOAT', 'POINT'); at.data.foreach_set('value', (r[:, None] * taper[None] * W).astype(np.float32).ravel()); cu.attributes['position'].data.foreach_set('vector', P.astype(np.float32).ravel()); cu.materials.append(furmat('pb_fur')); cu.update_tag(); add(obj(cu, 'bear_fur'))
+    add(S.build('bear_claws', lambda n: simple('pb_claw', CLAW, .28, **{'Coat Weight': .4})))
+    P, r, H = b['fur'], b['fur_r'], b['fur_h']; n, k, _ = P.shape; cu = bpy.data.hair_curves.new('bear_fur'); cu.add_curves([k] * n); u = np.linspace(0, 1, k); taper = 1 - .82 * u ** 2.2; W = float(os.environ.get('THICK', 1.)); at = cu.attributes.get('radius') or cu.attributes.new('radius', 'FLOAT', 'POINT'); at.data.foreach_set('value', (r[:, None] * taper[None] * W).astype(np.float32).ravel()); cu.attributes['position'].data.foreach_set('vector', P.astype(np.float32).ravel()); (at2 := cu.attributes.new('ink', 'FLOAT', 'CURVE')).data.foreach_set('value', b['fur_ink'].astype(np.float32)) if inked else None; cu.materials.append(furmat('pb_fur', inked)); cu.update_tag(); add(obj(cu, 'bear_fur'))
     for s in 'RL': O.extend(skate(b['foot' + s], s, .3 if s == 'R' else .9))
     return O

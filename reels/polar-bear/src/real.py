@@ -16,6 +16,9 @@ for c in CS:
 Q_ = CM.Act(MO.face_idle) if FACE else CM.Act()
 def seen(d): q = np.einsum('nji,nj->ni', d['R'], (Q_.at('hip', ts) + np.array([0, 0, .28])) - d['p']); z = np.maximum(-q[:, 2], .05); return np.stack([.5 + q[:, 0] / z * d['lens'] / 36, .5 - q[:, 1] / z * d['lens'] / 36 * W_ / H_], 1)[1:]                 # where the bear stands in the picture
 np.savez(f'{OUT}/cams%s.npz' % ('0' if FACE else ''), I0=I0, **{f'box{c}': seen(d) for c, d in C_.items()}, **{f'{k}{c}': v for c, d in C_.items() for k, v in (('M', full(d)[1:]), ('L', d['lens'][1:]), ('ev', d['ev']))})
+if os.environ.get('MATTE'):                                                                     # one more channel: how much of each pixel is the animal or the props, for lettering that stands behind them
+    av = sc.view_layers[0].aovs.add(); av.name = 'matte'; av.type = 'VALUE'
+    for m in {s.material for o in sc.objects if o.type in ('MESH', 'CURVES') and o.name.split('.')[0] not in ('sand', 'path') for s in o.material_slots if s.material}: q = m.node_tree.nodes.new('ShaderNodeOutputAOV'); q.aov_name = 'matte'; q.inputs['Value'].default_value = 1.
 def lamp(n, size, col, coll): L = bpy.data.lights.new(n, 'AREA'); L.size = size; L.color = col; o = obj(L, n); o.visible_camera = False; o.light_linking.receiver_collection = coll; return o
 KEY, SPARK = lamp('key', 2.2, (1., .97, .93), co), lamp('spark', .5, (1., .97, .92), ec); CARD, EYE_ = E('CARD', .30), E('EYE', .6)
 def light(c, i):

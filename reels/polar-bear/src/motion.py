@@ -3,7 +3,7 @@ Everything lives on a beat of half a second: take-off at .5, apex at 1.0, landin
 import os, sys; from pose import *; import numba as nb
 from scipy.interpolate import PchipInterpolator; from scipy.ndimage import gaussian_filter1d; from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); BB = os.path.join(os.path.dirname(HERE), 'build'); FPS, NJ, SUBS = 24, 48, 8; V0 = 4.0                 # shown speed: real life slowed to about four fifths
-HM = (HR + HL) / 2; J1, J2, NK_ = np.array([.01, -.02, 1.18]), np.array([.025, .06, 1.42]), np.array([.035, .135, 1.70]); SKB = fromH((0, -.055, -.045)); LT, LS_ = np.linalg.norm(KR - HR), np.linalg.norm(AR - KR); LU, LF = np.linalg.norm(ER - SR), np.linalg.norm(WR - ER)
+HM = (HR + HL) / 2; SKB = fromH(SKB_); LT, LS_ = np.linalg.norm(KR - HR), np.linalg.norm(AR - KR); LU, LF = np.linalg.norm(ER - SR), np.linalg.norm(WR - ER)
 BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'uarmR', 'farmR', 'pawR', 'uarmL', 'farmL', 'pawL', 'thighR', 'shinR', 'footR', 'thighL', 'shinL', 'footL']; BI = {n: i for i, n in enumerate(BONES)}
 def T4(p, R=None): M = np.eye(4); M[:3, 3] = p; M[:3, :3] = np.eye(3) if R is None else R; return M
 def at(J, R): return T4(J) @ T4((0, 0, 0), R) @ T4(-np.asarray(J, float))
@@ -26,7 +26,7 @@ def perf(t):
     """All curves at times t. pos: middle of the hips on the track (y=0 at the apex, z=0 the ground)."""
     t = np.atleast_1d(np.asarray(t, float)); o = {'t': t}
     hz = K(t, (-1.2, 1.09), (-.3, 1.08), (0, 1.04), (.20, .91), (.33, .85), (.41, .93), (.5, TAKE), (.6, 1.33), (1.4, 1.33), (1.5, TAKE), (1.58, .98), (1.68, .85), (1.76, .84), (1.95, 1.0), (2.15, 1.07), (3.2, 1.08), sm=.012)[:, 0]
-    o['air'] = air = (t > .5) & (t < 1.5); hz = np.where(air, TAKE + GAIN * (1 - ((t - 1) / .5) ** 2), hz); trk = V0 * (t - 1.)
+    hz = hz + SQUAT * st(1.06, .86, hz); o['air'] = air = (t > .5) & (t < 1.5); hz = np.where(air, TAKE + GAIN * (1 - ((t - 1) / .5) ** 2), hz); trk = V0 * (t - 1.)
     o['pos'] = np.stack([K(t, (-1.2, -.02), (0, -.03), (.35, .02), (1., .0), (1.7, .02), (3.2, .0))[:, 0], trk + K(t, (-1.2, 0), (0, .0), (.33, -.07), (.5, .03), (1, 0), (1.55, -.06), (1.7, -.03), (2, 0), (3.2, 0))[:, 0], hz], -1)
     o['pelvis'] = K(t, (-1.2, (-6, 2, 3)), (0, (-10, 3, 4)), (.33, (-26, 0, 0)), (.52, (4, 0, -4)), (.78, (6, -3, -16)), (1.05, (4, -4, -18)), (1.35, (-6, 0, -5)), (1.55, (-14, 0, 0)), (1.72, (-27, 0, 2)), (2.0, (-8, -2, 2)), (3.2, (-5, 0, 0)))          # pitch, roll, yaw
     o['spine'] = K(t, (-1.2, (-4, -1, 0)), (0, (-6, -2, -2)), (.35, (-17, 0, 0)), (.55, (6, 0, 4)), (.85, (13, 3, 15)), (1.1, (12, 4, 17)), (1.4, (-2, 0, 4)), (1.62, (-13, 0, 0)), (1.76, (-17, 1, -2)), (2.02, (-1, 1, 0)), (3.2, (-2, 0, 0)))
@@ -38,7 +38,7 @@ def perf(t):
     o['aR'] = K(t, (-1.2, (0, 0, -3)), (.46, (0, 0, -3)), (.58, (-24, 0, -3)), (.86, (24, 2, -9)), (1.12, (24, 2, -9)), (1.36, (9, 0, -4)), (1.47, (0, 0, -3)), (3.2, (0, 0, -3)), sm=.018)                                                                  # the skate: toe up, roll, turn-out
     o['aL'] = K(t, (-1.2, (0, 0, 5)), (.46, (0, 0, 5)), (.58, (-26, 0, 6)), (.86, (-64, 0, 14)), (1.12, (-66, 0, 14)), (1.36, (-18, 0, 7)), (1.47, (0, 0, 5)), (3.2, (0, 0, 5)), sm=.018)
     for s, q in (('R', .02), ('L', -.02)):
-        f = o['f' + s]; f[:, 1] += trk; f[:, 2] = np.where(air, np.maximum(hz + f[:, 2], ANK[2]), ANK[2]); o['a' + s] = o['a' + s] * np.array([1., 1, 1]) * np.stack([st(.49, .53, t) * st(1.51, 1.47, t)] * 2 + [np.ones_like(t)], -1)
+        f = o['f' + s]; f[:, 0] *= STANCE; f[:, 1] += trk; f[:, 2] = np.where(air, np.maximum(hz + f[:, 2], ANK[2]), ANK[2]); o['a' + s] = o['a' + s] * np.array([1., 1, 1]) * np.stack([st(.49, .53, t) * st(1.51, 1.47, t)] * 2 + [np.ones_like(t)], -1)
     # wrists on the chest: out (away from the body), forward, up, from the shoulder
     o['hR'] = K(t, (-1.2, (.30, .20, -.34)), (0, (.34, .12, -.36)), (.33, (.32, -.33, -.30)), (.46, (.36, -.10, -.36)), (.60, (.40, .22, .18)), (.86, (.48, -.10, .33)), (1.12, (.50, -.12, .34)), (1.42, (.52, .10, .20)), (1.62, (.42, .32, -.06)), (1.78, (.36, .33, -.20)), (2.0, (.44, .12, -.02)), (3.2, (.40, .15, -.2)), sm=.035)
     o['hL'] = K(t, (-1.2, (.32, .16, -.34)), (0, (.36, .08, -.34)), (.33, (.32, -.33, -.28)), (.46, (.36, -.08, -.36)), (.60, (.30, .34, .16)), (.86, (.22, .42, .32)), (1.12, (.25, .41, .33)), (1.42, (.46, .22, .22)), (1.62, (.42, .32, -.02)), (1.78, (.40, .30, -.20)), (2.0, (.46, .08, .08)), (3.2, (.40, .15, -.2)), sm=.035)
@@ -46,33 +46,33 @@ def perf(t):
     o['spin'] = (V0 * t + .25 * np.sin(3 * t)) / (.040 * SK); o['blink'] = 0 * t; o['ear'] = 0 * t; return o
 def wink(t, c, w=.060): x = np.abs(t - c) / w; return st(2.0, .75, x)                     # shut in a tenth of a second, open a little slower
 from scipy.spatial.transform import Rotation as RR
-HB = Rz(np.radians(9)) @ Ry(np.radians(7)) @ Rx(np.radians(-29))
+HB = HR_
 def pose(o, i):
     """Skinning matrices of frame i in the root's space. The root only travels: root = hips - HM."""
     S = {}; root = o['pos'][i] - HM; S['pelvis'] = at(HM, eul(*o['pelvis'][i])); h = eul(*(o['spine'][i] / 2)); S['spine'] = S['pelvis'] @ at(J1, h); S['chest'] = S['spine'] @ at(J2, h); C_ = S['chest'][:3, :3]
     rv = RR.from_matrix(C_.T @ eul(*o['head'][i]) @ HB.T).as_rotvec(); S['neck'] = S['chest'] @ at(NK_, RR.from_rotvec(rv * .45).as_matrix()); S['head'] = S['neck'] @ at(SKB, RR.from_rotvec(rv * .55).as_matrix())
     for s, H_, W_, sg in (('R', HR, SR, 1), ('L', HL, SL, -1)):
         Rf = eul(*o['a' + s][i]); a, c = ap(S['pelvis'], H_), o['f' + s][i] - root; k, c = ik(a, c, LT, LS_, np.array([sg * .40, 1., .10])); B = limb2(a, k, c); S['thigh' + s] = B[0] @ np.linalg.inv(BIND['thigh' + s]); S['shin' + s] = B[1] @ np.linalg.inv(BIND['shin' + s]); S['foot' + s] = T4(c - Rf @ ANK, Rf) @ np.linalg.inv(BIND['foot' + s])
-        h = o['h' + s][i]; sh = ap(S['chest'], W_ + np.array([sg * .01, 0, .05 * st(-.1, .3, h[2])])); w = sh + C_ @ np.array([sg * h[0], h[1], h[2]]); e, w = ik(sh, w, LU, LF, C_ @ np.array([sg * .55, -.55, -.75])); B = limb2(sh, e, w); S['uarm' + s] = B[0] @ np.linalg.inv(BIND['uarm' + s]); S['farm' + s] = B[1] @ np.linalg.inv(BIND['farm' + s]); S['paw' + s] = T4(w, B[1][:3, :3] @ Rx(np.radians(o['paw'][i]))) @ np.linalg.inv(BIND['paw' + s])
+        h = o['h' + s][i]; sh = ap(S['chest'], W_ + np.array([sg * .01, 0, .05 * st(-.1, .3, h[2])])); w = sh + C_ @ np.array([sg * (h[0] + HAND), h[1], h[2]]); e, w = ik(sh, w, LU, LF, C_ @ np.array([sg * .55, -.55, -.75])); B = limb2(sh, e, w); S['uarm' + s] = B[0] @ np.linalg.inv(BIND['uarm' + s]); S['farm' + s] = B[1] @ np.linalg.inv(BIND['farm' + s]); S['paw' + s] = T4(w, B[1][:3, :3] @ Rx(np.radians(o['paw'][i]))) @ np.linalg.inv(BIND['paw' + s])
     return np.stack([S[n] for n in BONES])
 # ------------------------------------------------------------------ skin
 def weights(P):
     """How much each bone owns a point: nearness to the primitives the body was built from, softened, with the trunk shared out by height."""
-    P = np.asarray(P, F); c = lambda a, b, r: cone(P, a, b, r[0], r[1]); D = np.full((len(P), len(BONES)), 9., F); A, B, G = (.215, .160), (.160, .104), (.150, .118)
-    tr = np.minimum(np.minimum(ell(P, (.0, -.055, 1.090), (.330, .315, .290)), ell(P, (.01, .045, 1.275), (.345, .325, .295))), ell(P, (.03, .110, 1.56), (.290, .250, .255)))
+    P = np.asarray(P, F); c = lambda a, b, r: cone(P, a, b, r[0], r[1]); D = np.full((len(P), len(BONES)), 9., F); A, B, G = LEG_[:2], LEG_[1:], ARM_[:2]
+    tr = np.min([ell(P, *e) for e in TRUNK], axis=0)
     for s, H_, Kn, An, Sh, El, Wr in (('R', HR, KR, AR, SR, ER, WR), ('L', HL, KL, AL, SL, EL, WL)):
-        u = unit(Wr - El); D[:, BI['thigh' + s]] = c(H_ + .30 * (Kn - H_), Kn, (.190, .160)); D[:, BI['shin' + s]] = c(Kn, An, B); D[:, BI['foot' + s]] = c(An + .10 * (An - Kn), An + .5 * (An - Kn), (.104, .104)) + .01
-        D[:, BI['uarm' + s]] = c(Sh + .25 * (El - Sh), El, (.142, .118)); D[:, BI['farm' + s]] = c(El, Wr, (.118, .084)); D[:, BI['paw' + s]] = c(Wr + u * .05, Wr + u * .16, (.088, .080))
-    lo, hi = st(1.30, 1.02, P[:, 2]), st(1.28, 1.58, P[:, 2]); nk = np.minimum(c((.035, .135, 1.73), (.052, .300, 1.96), (.190, .118)), 9.); hd = np.minimum(ell(toH(P), (0, -.02, .0), (.112, .140, .105)) * HS, cone(toH(P), (0, .05, .0), (0, .26, -.03), .085, .050) * HS)
+        u = unit(Wr - El); D[:, BI['thigh' + s]] = c(H_ + .30 * (Kn - H_), Kn, (LEG_[0] - .025, LEG_[1])); D[:, BI['shin' + s]] = c(Kn, An, B); D[:, BI['foot' + s]] = c(An + .10 * (An - Kn), An + .5 * (An - Kn), (LEG_[2],) * 2) + .01
+        D[:, BI['uarm' + s]] = c(Sh + .25 * (El - Sh), El, (ARM_[0] - .008, ARM_[1])); D[:, BI['farm' + s]] = c(El, Wr, ARM_[1:]); D[:, BI['paw' + s]] = c(Wr + u * .05, Wr + u * .16, (.088, .080))
+    lo, hi = st(1.30, 1.02, P[:, 2]), st(1.28, 1.58, P[:, 2]); nk = np.minimum(c(*NECKC), 9.); hd = np.minimum(ell(toH(P), *HEADP[0]) * HS, cone(toH(P), *HEADP[1]) * HS)
     tau = np.full(len(P), .030, F); L = np.zeros_like(D); E = np.exp(-(np.clip(D, -.4, .6)) / .028); T = np.exp(-tr / .034); E[:, BI['pelvis']] = T * lo; E[:, BI['chest']] = T * hi; E[:, BI['spine']] = T * np.clip(1 - lo - hi, 0, 1); E[:, BI['neck']] = np.exp(-nk / .030); E[:, BI['head']] = np.exp(-hd / .020)
-    y = toH(P)[:, 1]; q = (P - NK_) @ unit(np.array([.017, .175, .275])); hn = st(.21, .34, q) ; E[:, BI['head']] *= hn + 1e-6; far = st(1.75, 1.45, P[:, 2])[:, None]; E[:, [BI['neck'], BI['head']]] *= 1 - far + 1e-9
+    y = toH(P)[:, 1]; q = (P - NK_) @ NU; hn = st(*QN['w'], q); E[:, BI['head']] *= hn + 1e-6; far = st(1.75, 1.45, P[:, 2])[:, None]; E[:, [BI['neck'], BI['head']]] *= 1 - far + 1e-9
     left = st(.05, -.05, P[:, 0]); 
     for n in BONES:                                                                       # limbs never pull on the other side
         if n[-1] in 'RL' and n not in ('pelvis',): E[:, BI[n]] *= (1 - left) if n[-1] == 'R' else left
     up = st(1.30, 1.42, P[:, 2])
     for n in ('uarm', 'farm', 'paw'): E[:, [BI[n + 'R'], BI[n + 'L']]] *= up[:, None]
     for n in ('thigh', 'shin', 'foot'): E[:, [BI[n + 'R'], BI[n + 'L']]] *= st(1.25, 1.05, P[:, 2])[:, None]
-    rigid = st(.262, .300, q) * (np.linalg.norm(P - HC, axis=1) < .50); E = E / E.sum(1, keepdims=True); E *= (1 - rigid)[:, None]; E[:, BI['head']] += rigid; return (E / E.sum(1, keepdims=True)).astype(F)
+    rigid = st(*QN['rigid'], q) * (np.linalg.norm(P - HC, axis=1) < QN['reach']); E = E / E.sum(1, keepdims=True); E *= (1 - rigid)[:, None]; E[:, BI['head']] += rigid; return (E / E.sum(1, keepdims=True)).astype(F)
 def top4(w): i = np.argsort(-w, 1)[:, :4]; v = np.take_along_axis(w, i, 1); return i.astype(np.int32), (v / v.sum(1, keepdims=True)).astype(F)
 def dq(S):
     """Dual quaternions of rigid matrices: joints bend without collapsing."""
@@ -109,7 +109,7 @@ def hairs(C, M, N, L, fl, lg):
     return O
 def fatmask(P):
     """Where the flesh is loose: belly, rump, thighs, chest; nothing on the head, hands and shins."""
-    e = lambda c, r: np.exp(-np.maximum((((P - np.array(c)) / np.array(r)) ** 2).sum(1), 0)); return np.clip(1.0 * e((.01, .16, 1.17), (.26, .22, .20)) + .8 * e((0, -.33, 1.05), (.25, .16, .18)) + .5 * e((.21, .10, .92), (.14, .16, .16)) + .5 * e((-.25, -.02, .92), (.14, .16, .16)) + .45 * e((.03, .26, 1.47), (.22, .14, .13)) + .3 * e((.40, .10, 1.60), (.12, .10, .10)) + .3 * e((-.35, .14, 1.66), (.12, .10, .10)), 0, 1).astype(F)
+    return np.clip(sum(k * np.exp(-np.maximum((((P - np.array(c)) / np.array(r)) ** 2).sum(1), 0)) for k, c, r in FAT), 0, 1).astype(F)
 def face_idle(t):
     """Two seconds before the jump: it looks past you, then slowly at you, and blinks once, dry. It starts in three-quarter view, the bear's best side."""
     t = np.atleast_1d(np.asarray(t, float)); o = perf(np.full(len(t), -1.0)); o['t'] = t; n = np.ones(len(t)); o['pos'] = np.stack([.012 * np.sin(1.6 * t), .02 * np.sin(1.1 * t + 1), HM[2] + .07 + .008 * np.sin(2 * np.pi * .42 * t)], -1)
@@ -119,7 +119,7 @@ def face_idle(t):
 class Flesh:
     """Bones fold skin where flesh would only give. Round the neck and the shoulders the skin is relaxed as one sheet, head and body together, and its own relief is laid back on it (a delta mush); the coat follows."""
     def __init__(s, V, N, nb_, root, vi, vw, cell=.011, rounds=int(os.environ.get('RELAX', 90))):
-        NU = unit(np.array([.017, .175, .275])); s.q = lambda P: (P - NK_) @ NU; near = np.linalg.norm(V - HC, axis=1) < .42; out = np.ones(len(V), bool); d, j = cKDTree(V[nb_:]).query(V[:nb_], workers=-1); e = V[nb_:][j] - V[:nb_]; e = e - (e * N[:nb_]).sum(1, keepdims=True) * N[:nb_]; out[:nb_] = ~(near[:nb_] & (s.q(V[:nb_]) > .200) & (np.linalg.norm(e, axis=1) < .004)); k = np.nonzero(out & (V[:, 2] > 1.15))[0]                 # the end of the body's neck, inside the head, is not skin
+        s.q = lambda P: (P - NK_) @ NU; near = np.linalg.norm(V - HC, axis=1) < QN['near']; out = np.ones(len(V), bool); d, j = cKDTree(V[nb_:]).query(V[:nb_], workers=-1); e = V[nb_:][j] - V[:nb_]; e = e - (e * N[:nb_]).sum(1, keepdims=True) * N[:nb_]; out[:nb_] = ~(near[:nb_] & (s.q(V[:nb_]) > QN['sheet']) & (np.linalg.norm(e, axis=1) < .004)); k = np.nonzero(out & (V[:, 2] > 1.15))[0]                 # the end of the body's neck, inside the head, is not skin
         k = s.spaced(V, k, cell); d, j = cKDTree(V[k]).query(V[k], k=14, workers=-1); k = k[((d < 2.4 * cell) & ((N[k][j] * N[k][:, None]).sum(2) > .2)).sum(1) >= 9]; s.r = V[k].astype(np.float64); s.vi, s.vw = vi[k], vw[k]; d, j = cKDTree(s.r).query(s.r, k=14, workers=-1); w = np.exp(-(d / (1.3 * cell)) ** 2) * (d < 3.2 * cell) * ((N[k][j] * N[k][:, None]).sum(2) > .2); from scipy.sparse import csr_matrix
         s.W = csr_matrix(((w / w.sum(1, keepdims=True)).ravel(), j.ravel(), np.arange(0, j.size + 1, 14)), (len(k), len(k))); s.n = rounds; s.d = s.r - s.relax(s.r); T = cKDTree(s.r); s.at = [s.near(T, P) for P in (V, root)]; print('relaxed skin', len(k), 'points', flush=True)
     def spaced(s, V, k, c):
@@ -131,7 +131,7 @@ class Flesh:
     def relax(s, x, n=None):
         for _ in range(n or s.n): x = s.W @ x
         return x
-    def mask(s, P): return (st(.46, .31, -(-cone(P.astype(F), (.03, .11, 1.52), SKB, 0., 0.))) * st(.375, .285, s.q(P))).astype(F)
+    def mask(s, P): return (st(.46, .31, -(-cone(P.astype(F), (.03, .11, 1.52), SKB, 0., 0.))) * st(*QN['mask'], s.q(P))).astype(F)
     def near(s, T, P): m = s.mask(P); k = np.nonzero(m > .002)[0]; d, j = T.query(P[k], k=5, workers=-1); w = 1 / (d + .003) ** 2; return k, j, (w / w.sum(1, keepdims=True)).astype(F), m[k]
     def pose(s, Q):
         """Rigid motions of the relaxed sheet, one for each of its points."""
@@ -141,19 +141,19 @@ class Bear:
     """The groomed bear in any frame of a performance."""
     def __init__(s, npz=None, perf_=perf, frames=NJ, pre=1.0, keep=1.):
         s.b = b = dict(np.load(npz or BB + '/bear.npz')); s.perf = perf_
-        if keep < 1: q = np.random.default_rng(1).random(len(b['fur'])) < keep; b['fur'], b['fur_r'], b['fur_h'] = b['fur'][q], b['fur_r'][q] / np.sqrt(keep) ** .9, b['fur_h'][q]
+        if keep < 1: q = np.random.default_rng(1).random(len(b['fur'])) < keep; b['fur_r'] = b['fur_r'] / np.sqrt(keep) ** .9; b.update({k: b[k][q] for k in ('fur', 'fur_r', 'fur_h', 'fur_ink') if k in b})
         V = np.concatenate([b['body_v'], b['head_v']]); N = np.concatenate([b['body_n'], b['head_n']]); s.nb_ = len(b['body_v']); s.V = V; W = weights(V); s.vi, s.vw = top4(W); s.vf = fatmask(V); root = b['fur'][:, 0]; j = cKDTree(V).query(root, workers=-1)[1]; s.hi, s.hw = s.vi[j], s.vw[j]; s.flesh = Flesh(V, N, s.nb_, root, s.vi, s.vw); s.hn = N[j].astype(F); s.hf = s.vf[j]; s.C = np.ascontiguousarray(b['fur'].astype(F)); s.L = np.linalg.norm(np.diff(s.C, axis=1), axis=2).sum(1).astype(F)
         # eyelids: skin above and below each eye slides over the ball; ears: turn about their roots
         h = toH(b['head_v']); Rh = HB; s.lid = []; hr = toH(root); near = np.nonzero(b['fur_h'] > 0)[0]
         for sg, e in ((-1, 0), (1, 1)):
-            Ey = Rz(sg * -.55) @ Ry(sg * .22); c = toH(b['eyes'][e]); f = lambda q: (lambda l: (st(.036, .021, np.abs(l[:, 0])) * np.where(l[:, 2] > 0, st(.062, .013, l[:, 2]), st(.030, .012, -l[:, 2])) * st(.050, .034, np.abs(l[:, 1])), l))((q - EYE * (sg, 1, 1)) @ Ey); w, l = f(h); k = np.nonzero(w > 1e-3)[0]; wr, lr = f(hr[near]); kr = np.nonzero(wr > 1e-3)[0]; s.lid.append((k, w[k], l[k], near[kr], wr[kr], lr[kr], Ey, EYE * (sg, 1, 1), c))
+            Ey = Rz(sg * -EYR[0]) @ Ry(sg * EYR[1]); c = toH(b['eyes'][e]); f = lambda q: (lambda l: (st(.036, .021, np.abs(l[:, 0])) * np.where(l[:, 2] > 0, st(.062, .013, l[:, 2]), st(.030, .012, -l[:, 2])) * st(.050, .034, np.abs(l[:, 1])), l))((q - EYE * (sg, 1, 1)) @ Ey); w, l = f(h); k = np.nonzero(w > 1e-3)[0]; wr, lr = f(hr[near]); kr = np.nonzero(wr > 1e-3)[0]; s.lid.append((k, w[k], l[k], near[kr], wr[kr], lr[kr], Ey, EYE * (sg, 1, 1), c))
         s.earv = []
-        for sg in (-1, 1): ew = lambda q: st(.060, .040, np.linalg.norm(q - np.array([sg * .094, -.058, .088]), axis=1)) * st(.055, .075, q[:, 2]); w = ew(h); k = np.nonzero(w > 1e-3)[0]; wr = ew(hr[near]); kr = np.nonzero(wr > 1e-3)[0]; s.earv.append((k, w[k], near[kr], wr[kr], np.array([sg * .094, -.058, .066])))
+        for sg in (-1, 1): ew = lambda q: st(.060, .040, np.linalg.norm(q - np.array([sg * EARC[0], *EARC[1:3]]), axis=1)) * st(EARC[3] - .011, EARC[3] + .009, q[:, 2]); w = ew(h); k = np.nonzero(w > 1e-3)[0]; wr = ew(hr[near]); kr = np.nonzero(wr > 1e-3)[0]; s.earv.append((k, w[k], near[kr], wr[kr], np.array([sg * EARC[0], EARC[1], EARC[3]])))
         bad = np.zeros(len(s.C), bool)
         for bl in (.03, .08, .13):                                                                # a lid at rest moves a little, and must not carry a strand onto the ball
             C_ = s.express(bl, 0.)[1]
             for (k, w, l, kr, wr, lr, Ey, E0, c), sg in zip(s.lid, (-1, 1)):
-                near_ = np.nonzero(np.linalg.norm(hr - c, axis=1) < .075)[0]; q = toH(C_[near_].reshape(-1, 3)) - c.astype(F); e_ = q @ Ey.astype(F); hit = ((e_[:, 0] / .0125) ** 2 + (e_[:, 2] / .0100) ** 2 < 1) & (e_[:, 1] > 0) & (e_[:, 1] < .06) | ((q[:, 0] / .0125) ** 2 + (q[:, 2] / .0100) ** 2 < 1) & (q[:, 1] > .004) & (q[:, 1] < .08); bad[near_] |= hit.reshape(len(near_), -1).any(1)
+                near_ = np.nonzero(np.linalg.norm(hr - c, axis=1) < .075)[0]; q = toH(C_[near_].reshape(-1, 3)) - c.astype(F); e_ = q @ Ey.astype(F); hit = ((e_[:, 0] / LID[2]) ** 2 + (e_[:, 2] / LID[3]) ** 2 < 1) & (e_[:, 1] > 0) & (e_[:, 1] < .06) | ((q[:, 0] / LID[2]) ** 2 + (q[:, 2] / LID[3]) ** 2 < 1) & (q[:, 1] > .004) & (q[:, 1] < .08); bad[near_] |= hit.reshape(len(near_), -1).any(1)
         s.C[bad] = s.C[bad][:, :1] - .012 * s.hn[bad][:, None]; s.lid = [(k, w, l, kr[~bad[kr]], wr[~bad[kr]], lr[~bad[kr]], *r) for k, w, l, kr, wr, lr, *r in s.lid]; print('strands kept off the eyes', int(bad.sum()), flush=True)
         cl = b['claws'].reshape(-1, 3); s.cl = cl; ci = np.where(cl[:, 0] > 0, BI['pawR'], BI['pawL']).astype(np.int32); s.ci = np.stack([ci] * 4, 1); s.cw = np.tile(F([1, 0, 0, 0]), (len(cl), 1))
         s.S_, s.root, s.o = s.bones(np.arange(frames) / FPS)
@@ -174,7 +174,7 @@ class Bear:
         if blink < .01 and ear < .01: return s.V, s.C
         V, C = s.V.copy(), s.C.copy(); hw = lambda q: (np.asarray(q) * HS @ HR_.T + HC).astype(F)
         def slide(l, w):
-            up = l[:, 2] > -.0035; z = np.where(up, l[:, 2] - blink * w * .0150, l[:, 2] + blink * w * .0045); return np.stack([l[:, 0], l[:, 1], z], -1)
+            up = l[:, 2] > -.0035; z = np.where(up, l[:, 2] - blink * w * LID[0], l[:, 2] + blink * w * LID[1]); return np.stack([l[:, 0], l[:, 1], z], -1)
         for k, w, l, kr, wr, lr, Ey, E0, c in s.lid:
             if blink >= .01:
                 def go(l, w, r): q = slide(l, w) @ Ey.T + E0; d = q - c; n = np.linalg.norm(d, axis=1, keepdims=True); front = d[:, 1:2] > -.004; return np.where(front & (n < r), c + d / n * r, q)
@@ -184,7 +184,7 @@ class Bear:
         return V, np.ascontiguousarray(C.astype(F))
     def frame(s, i):
         """Everything that bends, in the root's space, for frame i."""
-        V, C = s.express(float(s.o['blink'][i]), float(s.o['ear'][i])); Q = dq(s.S_[i]); fat = lambda nn, m: s.spread(s.fat[i], nn) * (np.clip(m, 0, 1) * .30)[:, None]; T = s.flesh.pose(Q); v = move(s.flesh.mix(blend(Q, s.vi, s.vw), T, 0), V) + fat(s.vn, s.vf); h = hairs(C, s.flesh.mix(blend(Q, s.hi, s.hw), T, 1), s.hn, s.L, fat(s.hnn, s.hf), s.spread(s.lag[i], s.hnn) * .55); return dict(body=v[:s.nb_], head=v[s.nb_:], fur=h, claws=move(blend(Q, s.ci, s.cw), s.cl))
+        V, C = s.express(float(s.o['blink'][i]), float(s.o['ear'][i])); Q = dq(s.S_[i]); fat = lambda nn, m: s.spread(s.fat[i], nn) * (np.clip(m, 0, 1) * JIG)[:, None]; T = s.flesh.pose(Q); v = move(s.flesh.mix(blend(Q, s.vi, s.vw), T, 0), V) + fat(s.vn, s.vf); h = hairs(C, s.flesh.mix(blend(Q, s.hi, s.hw), T, 1), s.hn, s.L, fat(s.hnn, s.hf), s.spread(s.lag[i], s.hnn) * .55); return dict(body=v[:s.nb_], head=v[s.nb_:], fur=h, claws=move(blend(Q, s.ci, s.cw), s.cl))
     def rigid(s, i, n): M = s.S_[i][BI[n]].copy(); M[:3, 3] += s.root[i]; return M
 if __name__ == '__main__':
     import time; t0 = time.time(); B = Bear(); print('ready %.1fs' % (time.time() - t0)); t0 = time.time(); [B.frame(i) for i in (0, 12)]; print('two frames %.1fs' % (time.time() - t0)); print('lag cm', np.abs(B.lag).max((0, 1)) * 100, 'fat cm', (np.abs(B.fat) * .3).max((0, 1)) * 100)
