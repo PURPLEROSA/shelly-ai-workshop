@@ -16,12 +16,22 @@ def raw(p):
     for part in OpenEXR.File(p).parts:
         for n, c in part.channels.items():
             if 'matte' in part.name() + n: x = np.asarray(c.pixels, F); return x if x.ndim == 2 else x[..., 0]
+LIN = 2.4        # lens and motion blur mix light, not pixel values: the fringe is taken apart and put together in (near) linear light
+def spread(x, w, sig):
+    """Carries the colour x of the pixels where w is 1 into the rest, from as near as it can."""
+    o = None
+    for s in sig[::-1]: z = cv2.GaussianBlur(w, (0, 0), s)[..., None]; y = cv2.GaussianBlur(x * w[..., None], (0, 0), s) / np.maximum(z, 1e-4); u = np.clip(z / .05, 0, 1); o = y if o is None else y * u + o * (1 - u)
+    return o
 def under(B, m, T, sh=.34):
     """Slides the lettering T (premultiplied) between the animal and everything behind it. The colour that shows through the fringe of the coat is taken out and the letters put in its place."""
     a = T[..., 3:]; y = np.where(a[..., 0].max(1) > 0)[0]
     if not len(y): return B
-    y0, y1 = max(int(y[0]) - 2, 0), int(y[-1]) + 3; b, m_, t, a = B[y0:y1], m[y0:y1, :, None], T[y0:y1, :, :3], a[y0:y1]; k = b.shape[1] / 1080; w = (m_[..., 0] < .015).astype(F); G = b.copy(); z = cv2.GaussianBlur(w, (0, 0), 7 * k); bg = cv2.GaussianBlur(b * w[..., None], (0, 0), 7 * k); z2 = cv2.GaussianBlur(w, (0, 0), 40 * k); bg2 = cv2.GaussianBlur(b * w[..., None], (0, 0), 40 * k); u = np.clip(z / .05, 0, 1)[..., None]; est = (bg / np.maximum(z, 1e-4)[..., None]) * u + (bg2 / np.maximum(z2, 1e-4)[..., None]) * (1 - u); v = np.clip(m_ / .05, 0, 1); G = b * (1 - v) + est * v
-    d = np.roll(cv2.GaussianBlur(m, (0, 0), 15 * k), (int(16 * k), int(7 * k)), (0, 1))[y0:y1, :, None]; t = t * (1 - sh * d); O = B.copy(); O[y0:y1] = b + (1 - m_) * (t - a * G); return O
+    k = B.shape[1] / 1080; p = int(30 * k); y0, y1 = max(int(y[0]) - 2, 0), int(y[-1]) + 3; q0, q1 = max(y0 - p, 0), min(y1 + p, len(B)); L = lambda x: (np.clip(x, 0, 255) / 255) ** LIN
+    b, m_, a, t = L(B[q0:q1]), m[q0:q1, :, None], a[q0:q1], T[q0:q1, :, :3]; n = m_[..., 0]; G = spread(b, (n < .015).astype(F), (7 * k, 40 * k)); C = spread(b, (n > .985).astype(F), (4 * k, 12 * k, 40 * k)); G = b + (G - b) * np.clip(m_ / .05, 0, 1)
+    # where coat and sky differ, the picture itself says how much of each there is; where they are alike, the rendered matte does
+    D = G - C; dd = (D * D).sum(-1, keepdims=True); mc = ((G - b) * D).sum(-1, keepdims=True) / np.maximum(dd, 1e-5); e = np.clip(4.5 * m_ * (1 - m_), 0, 1) * dd / (dd + .02); m2 = np.clip(m_ + (np.clip(mc, m_ - .4, m_ + .4) - m_) * e, 0, 1)
+    f = np.maximum(b - (1 - m2) * G, 0); f = np.where((m_ > .985) | (m_ < .015), f, m2 * C * np.clip(f.sum(-1, keepdims=True) / np.maximum((m2 * C).sum(-1, keepdims=True), 1e-5), 0, 1.25)); d = np.roll(cv2.GaussianBlur(m, (0, 0), 15 * k), (int(16 * k), int(7 * k)), (0, 1))[q0:q1, :, None]; P = 255 * G ** (1 / LIN)
+    R = 255 * (f + (1 - m2) * L(t * (1 - sh * d) + (1 - a) * P)) ** (1 / LIN); O = B.copy(); g = np.clip(cv2.GaussianBlur((a[..., 0] > 0).astype(F), (0, 0), 2 * k) * 2.2, 0, 1)[..., None]; O[y0:y1] = (B[q0:q1] + (R - B[q0:q1]) * g)[y0 - q0:y1 - q0]; return O
 def over(B, T): return B * (1 - T[..., 3:]) + T[..., :3]
 ease = lambda x: 1 - (1 - np.clip(x, 0, 1)) ** 3
 def back(x): x = np.clip(x, 0, 1) - 1; return 1 + 2.6 * x ** 3 + 1.6 * x ** 2

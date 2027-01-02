@@ -10,13 +10,13 @@ def H0(d, c, fr):
     import post as P
     for j in fr:
         if os.path.exists(f'{d}/c{c:02d}/f{j:04d}.exr'): return P.load(f'{d}/c{c:02d}', j)[0].shape[:2]
-def psf(P, hw):
+def psf(P, hw, G=.40):
     """A clean modern lens looking into the sun: a soft halo and faint short rays, no streak."""
     P._psf.clear()
     if hw is None: return
-    h, w = hw[0] // 2, hw[1] // 2; k = w / 960; y, x = np.mgrid[0:2 * h, 0:2 * w].astype(np.float32); y -= h; x -= w; r2, a = (x * x + y * y) / k ** 2, np.arctan2(y, x); g = np.random.default_rng(8); ray = sum(np.cos(n * a + g.uniform(0, 6.28)) * g.uniform(.4, 1) for n in (14, 23, 37, 58, 91)); G = E_('HALO', .40); P._psf[h, w] = np.fft.rfft2(np.fft.ifftshift(G * .011 / (r2 + 40) * np.exp(.30 * ray * np.clip(np.sqrt(r2) / 18, 0, 1)) * np.exp(-np.sqrt(r2) / 300) / k ** 2))
+    h, w = hw[0] // 2, hw[1] // 2; k = w / 960; y, x = np.mgrid[0:2 * h, 0:2 * w].astype(np.float32); y -= h; x -= w; r2, a = (x * x + y * y) / k ** 2, np.arctan2(y, x); g = np.random.default_rng(8); ray = sum(np.cos(n * a + g.uniform(0, 6.28)) * g.uniform(.4, 1) for n in (14, 23, 37, 58, 91)); P._psf[h, w] = np.fft.rfft2(np.fft.ifftshift(G * .011 / (r2 + 40) * np.exp(.30 * ray * np.clip(np.sqrt(r2) / 18, 0, 1)) * np.exp(-np.sqrt(r2) / 300) / k ** 2))
 def job(a):
-    d, out, c, fr, W, H, q = a; import post as P, cv2; cv2.setNumThreads(1); k = np.load(d + ('/cams.npz' if c else '/cams0.npz')); I0 = int(k['I0']); M, L, ev = k[f'M{c}'], k[f'L{c}'], float(k[f'ev{c}']); P.STORE.clear(); psf(P, H0(d, c, fr)); P.STORE.clear(); n = len(M); P.EYE[I0:I0 + n, 1] = M[:, :3, 3]; P.ROT[I0:I0 + n, 1] = M[:, :3, :3]; P.LENS[I0:I0 + n] = L[:n]; P.OW, P.OH = W, H; os.makedirs(f'{out}/c{c:02d}', exist_ok=True); ld = P.load; P.load = lambda d_, i: ld(f'{d}/c{c:02d}', i - I0) if i >= I0 else None
+    d, out, c, fr, W, H, q = a; import post as P, cv2; cv2.setNumThreads(1); k = np.load(d + ('/cams.npz' if c else '/cams0.npz')); I0 = int(k['I0']); M, L, ev = k[f'M{c}'], k[f'L{c}'], float(k[f'ev{c}']); P.STORE.clear(); psf(P, H0(d, c, fr), E_(f'HALO{c}', E_('HALO', .40))); P.STORE.clear(); n = len(M); P.EYE[I0:I0 + n, 1] = M[:, :3, 3]; P.ROT[I0:I0 + n, 1] = M[:, :3, :3]; P.LENS[I0:I0 + n] = L[:n]; P.OW, P.OH = W, H; os.makedirs(f'{out}/c{c:02d}', exist_ok=True); ld = P.load; P.load = lambda d_, i: ld(f'{d}/c{c:02d}', i - I0) if i >= I0 else None
     y, x = np.mgrid[0:H, 0:W].astype(np.float32); r = np.hypot((x - W / 2) / max(W, H), (y - H / 2) / max(W, H)) * 2; vig = (1 - .16 * np.clip(r, 0, 1.4) ** 2.6)[..., None].astype(np.float32); g = np.random.default_rng(4); GR = [cv2.GaussianBlur(g.normal(size=(H, W, 1)).astype(np.float32), (0, 0), .62 * W / 1080 + .1).reshape(H, W, 1) * 1.6 for _ in range(4)]
     for j in fr:
         o = f'{out}/c{c:02d}/p{j:04d}.{q}'
