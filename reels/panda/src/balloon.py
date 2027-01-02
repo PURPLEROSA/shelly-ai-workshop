@@ -5,10 +5,11 @@ W_, H_ = 1080, 1920; TALL = 1.13
 YEL, PNK, BLK, PILL = (1., .615, .001), (.96, .345, .505), (.0055, .005, .0065), (1., .70, .79)
 def rubber(name, col, rough=.17, sss=.0, coat=.55, spec=.5):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = NT(m.node_tree); o = t.ob(); n = t.bump(t.noise(o, 7., 2), .010, .35, t.bump(t.noise(o, 160., 2), .0006, .25)); t.out(t.pbr((*col, 1), rough, 0., Normal=n, **{'Subsurface Weight': sss, 'Subsurface Radius': (.5, .3, .1), 'Subsurface Scale': .10, 'Coat Weight': coat, 'Coat Roughness': .07, 'Specular IOR Level': spec})); return m
-def setup(spp):
+def setup(spp, cy=0.):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 24; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; t = NT(w.node_tree); d = t.sep(t.n('ShaderNodeTexCoord').outputs['Generated']); g = t.rng(d[1], -1., 1., .30, 1.05); t.n('ShaderNodeOutputWorld', {0: t.n('ShaderNodeBackground', {0: t.mix(g, (.50, .46, .44, 1), (.92, .97, 1.05, 1)), 1: .62})})
     def area(loc, size, e, col=(1, 1, 1), to=(0, 0, 0)): l = bpy.data.lights.new('a', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = size; l.energy = e; l.color = col; o = obj(l, 'a', loc=loc); o.rotation_euler = (Vector(to) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
-    area((-3.2, 5.6, 6.2), (6.5, 2.4), 640); area((5.2, 1.5, 4.2), (1.1, 5.), 130, (1., .95, .88)); area((-.5, -5.5, 4.), (7., 1.2), 90, (1., .90, .86)); area((0, 0, 11.), (9., 16.), 210).visible_glossy = False                     # fills the shadows without a reflection
+    K = 3.; up = lambda a: tuple(K * v for v in a); far = lambda loc, size, e, col=(1, 1, 1): area((up(loc)[0], up(loc)[1] + cy, up(loc)[2]), up(size), e * K * K, col, (0, cy, 0))                                             # far away, so that every letter has its highlight in the same place
+    far((-3.4, 6.0, 5.2), (5.0, 2.2), 560); far((5.6, 1.2, 3.2), (1.0, 4.5), 120, (1., .95, .88)); far((-.5, -5.8, 3.), (7., 1.2), 90, (1., .90, .86)); far((0, 0, 9.), (8., 8.), 190).visible_glossy = False                     # the last one fills the shadows without a reflection
     c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = 10.; c.sensor_fit = 'HORIZONTAL'; cam = obj(c, 'c', loc=(0, 0, 12)); sc.camera = cam; r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = W_, H_; r.film_transparent = True; r.use_persistent_data = True; k = sc.cycles; k.samples = spp; k.use_adaptive_sampling = True; k.adaptive_threshold = .02; k.use_denoising = True; k.max_bounces = 5; k.glossy_bounces = 3; k.diffuse_bounces = 3; sc.view_settings.view_transform = 'Standard'; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; r.image_settings.compression = 20; r.use_border = True; r.use_crop_to_border = False; return sc
 _m = {}
 def glyph(c, mat): k = c + mat.name; _m[k] = _m.get(k) or mesh(k, *(lambda v, f, n: (v - F((width(c) / 2, .5, 0)), f))(*letter(c)), mats=mat); return _m[k]
@@ -49,6 +50,6 @@ if __name__ == '__main__':
     for n in names:
         fs = [f for f in fr if not os.path.exists(f'{OUT}/{n}/t{f:04d}.png')]
         if not fs: continue
-        sc = setup(spp); _m.clear(); q = SP[n]; M = dict(yel=rubber('yel', YEL), pnk=rubber('pnk', PNK), blk=rubber('blk', BLK, .36, 0., .10, .35), pil=rubber('pil', PILL, .38, .0, .12), ink=rubber('ink', (.004, .004, .005), .6, 0., 0., .2)); C = Caption(sc, q, M)
+        q = SP[n]; my = [y + (h or 90) / 2 for _, y, h in q['lines']]; sc = setup(spp, (.5 - (min(my) + max(my)) / 2000) * 10 * H_ / W_); _m.clear(); M = dict(yel=rubber('yel', YEL), pnk=rubber('pnk', PNK), blk=rubber('blk', BLK, .36, 0., .10, .35), pil=rubber('pil', PILL, .38, .0, .12), ink=rubber('ink', (.004, .004, .005), .6, 0., 0., .2)); C = Caption(sc, q, M)
         ys = [y for _, y, h in q['lines']] + [y + h for _, y, h in q['lines']] + ([q['pilly'] - 30, q['pilly'] + 30] if q.get('pill') else []); r = sc.render; r.border_min_x, r.border_max_x = 0, 1; r.border_max_y, r.border_min_y = min(1, 1 - (min(ys) - 45) / 1000), max(0, 1 - (max(ys) + 45) / 1000)
         for f in fs: t = time.time(); C.at(f); os.makedirs(f'{OUT}/{n}', exist_ok=True); r.filepath = f'{OUT}/{n}/t{f:04d}.png'; bpy.ops.render.render(write_still=True); print('@@', n, f, '%.1fs' % (time.time() - t), flush=True)

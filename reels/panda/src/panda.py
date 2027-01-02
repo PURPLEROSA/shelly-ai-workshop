@@ -86,8 +86,8 @@ def ink(P, head_=None):
     """Where the coat is black, in metres inside the edge: arms and the yoke over the shoulders, legs, ears, eyes."""
     P = P.astype(F); n = .016 * noise(P, 6.5) + .007 * noise(P, 19., 4.); a = np.minimum(limb(P, SR + .15 * (ER - SR), ER, WR, ARM_), limb(P, SL + .15 * (EL - SL), EL, WL, ARM_)); a = np.minimum(a, np.minimum(paw(P, WR, ER, UPR)[0], paw(P, WL, EL, UPL)[0]))
     zc = 1.575 - .055 * st(.0, .30, P[:, 1]) + .03 * st(.0, -.2, P[:, 1]); yoke = np.abs(P[:, 2] - zc) - (.092 + .05 * st(.10, .34, np.abs(P[:, 0]))); tr = np.min([ell(P, *e) for e in TRUNK], axis=0); ax = np.maximum(a - .11, np.minimum(a - .020, a - tr - .015)); k = su(ax, np.maximum(yoke, a - .60), .05)
-    for H_, K_, A_ in ((HR, KR, AR), (HL, KL, AL)):                                          # a leg is black from a third of the way down the thigh, wherever it is nearer than the belly
-        q = limb(P, H_, K_, A_, LEG_); u = unit(K_ - H_); top = .30 * np.linalg.norm(K_ - H_) - (P - F(H_)) @ F(u); l = np.maximum.reduce([q - .13, top, np.minimum(q - .035, q - tr - .02), P[:, 2] - 1.0]); k = np.minimum(k, l)
+    for H_, K_, A_ in ((HR, KR, AR), (HL, KL, AL)):                                          # a leg is black from a third of the way down the thigh, all the way round
+        q = limb(P, H_, K_, A_, LEG_); u = unit(K_ - H_); top = .36 * np.linalg.norm(K_ - H_) - (P - F(H_)) @ F(u); l = np.maximum(q - .075, top); k = np.minimum(k, l)
     k = k + n
     if head_ is not None: p = toH(P); e = np.maximum(st(.012, .002, ear(p.astype(F), 1)), st(.012, .002, ear(p.astype(F), -1))) * (p[:, 2] > EARC[3] - .012); k = np.where(q_(P) > .12, 1., k); return np.maximum.reduce([-k, patch(p) * HS + .003 * noise(P, 40.), (e - .4) * .05])
     return -k
