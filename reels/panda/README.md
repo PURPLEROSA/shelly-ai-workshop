@@ -11,8 +11,8 @@ It uses the rig, the performance, the beach and the cameras of [`../polar-bear`]
 | `src/letters.py` | an alphabet of balloons made of round tubes, and the stitched black cushion behind a line |
 | `src/balloon.py SPRITES captions.json [names]` | renders every balloon once, large and cut out: letters, cushions, pink pills |
 | `src/captions.py` | plays with those pictures: they blow up letter by letter, press on each other, float, and jump when the panda lands |
-| `src/captions.json` | the words, their size and place |
-| `src/film.py mattes ...` / `cut ...` | slides the lettering between the fur and the sky, then cuts the reel on the beat |
+| `src/captions.json` | the words, their size and place; `alone`: boxes do not cover the letters; `notch`: a slit in a cushion to close |
+| `src/film.py mattes ...` / `cut ...` | slides the lettering between the fur and the sky, takes the rust out of black fur in low sun, then cuts the reel on the beat |
 | `src/hero.py` | one pose, cut out, for posters |
 | `src/band.js` | the pink band at the end |
 
@@ -23,7 +23,7 @@ cd reels/polar-bear/src
 WHO=panda python ../../panda/src/panda.py panda.npz
 WHO=panda MATTE=1 BEAR=panda.npz PH=<poly haven assets> python real.py EXR 900x1600 8 all 0-47
 WHO=panda MATTE=1 BEAR=panda.npz PH=<poly haven assets> python real.py EXR 900x1600 8 0 0-47
-python finish.py EXR PNG 0-12
+HALO6=.07 python finish.py EXR PNG 0-12        # camera 6 looks into the sun: less lens halo, or the black fur turns brown
 cd ../../panda/src
 python film.py mattes EXR PNG MATTES 0-12
 python balloon.py SPRITES captions.json

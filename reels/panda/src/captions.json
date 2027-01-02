@@ -58,6 +58,7 @@
   ],
   "pink": "3",
   "pill": "straight down",
+  "alone": 1,
   "pilly": 880,
   "hits": [
    13,
@@ -262,14 +263,17 @@
   "lines": [
    [
     "SAME JUMP",
-    187,
+    161,
     94.3
    ],
    [
     "12 FILMS",
-    314,
+    288,
     124.1
    ]
+  ],
+  "notch": [
+   622
   ],
   "pink": "12",
   "hits": []

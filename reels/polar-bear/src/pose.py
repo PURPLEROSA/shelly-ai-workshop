@@ -19,7 +19,7 @@ NU = unit(np.array([.017, .175, .275]))                                         
 NECKC = ((.035, .135, 1.73), (.052, .300, 1.96), (.190, .118))
 HEADP = (((0, -.02, .0), (.112, .140, .105)), ((0, .05, .0), (0, .26, -.03), .085, .050))                          # a rough head for the skin weights
 QN = dict(w=(.21, .34), rigid=(.262, .300), sheet=.200, mask=(.375, .285), reach=.50, near=.42)                     # along the neck, in metres from its root: where the head takes over
-EYR = (.55, .22); LID = (.0150, .0045, .0125, .0100)                                    # the eyes' outward turn and slant; how far the lids travel, and the opening between them
+EYR = (.55, .22); LID = (.0150, .0045, .0125, .0100); WINK = 1.                                    # the eyes' outward turn and slant; how far the lids travel, and the opening between them
 EARC = (.094, -.058, .088, .066)
 FAT = ((1.0, (.01, .16, 1.17), (.26, .22, .20)), (.8, (0, -.33, 1.05), (.25, .16, .18)), (.5, (.21, .10, .92), (.14, .16, .16)), (.5, (-.25, -.02, .92), (.14, .16, .16)), (.45, (.03, .26, 1.47), (.22, .14, .13)), (.3, (.40, .10, 1.60), (.12, .10, .10)), (.3, (-.35, .14, 1.66), (.12, .10, .10))); JIG = .30
 STANCE, SQUAT, HAND = 1., 0., 0.                                                        # feet further apart, a shallower crouch (m), hands further out (m)

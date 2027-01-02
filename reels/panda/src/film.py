@@ -30,18 +30,26 @@ def under(B, m, T, sh=.34):
     b, m_, a, t = L(B[q0:q1]), m[q0:q1, :, None], a[q0:q1], T[q0:q1, :, :3]; n = m_[..., 0]; G = spread(b, (n < .015).astype(F), (7 * k, 40 * k)); C = spread(b, (n > .985).astype(F), (4 * k, 12 * k, 40 * k)); G = b + (G - b) * np.clip(m_ / .05, 0, 1)
     # where coat and sky differ, the picture itself says how much of each there is; where they are alike, the rendered matte does
     D = G - C; dd = (D * D).sum(-1, keepdims=True); mc = ((G - b) * D).sum(-1, keepdims=True) / np.maximum(dd, 1e-5); e = np.clip(4.5 * m_ * (1 - m_), 0, 1) * dd / (dd + .02); m2 = np.clip(m_ + (np.clip(mc, m_ - .4, m_ + .4) - m_) * e, 0, 1)
-    f = np.maximum(b - (1 - m2) * G, 0); f = np.where((m_ > .985) | (m_ < .015), f, m2 * C * np.clip(f.sum(-1, keepdims=True) / np.maximum((m2 * C).sum(-1, keepdims=True), 1e-5), 0, 1.25)); d = np.roll(cv2.GaussianBlur(m, (0, 0), 15 * k), (int(16 * k), int(7 * k)), (0, 1))[q0:q1, :, None]; P = 255 * G ** (1 / LIN)
+    f = np.maximum(b - (1 - m2) * G, 0); f = np.where(m_ > .985, m2 * b, np.where(m_ < .015, m_ * C, m2 * C * np.clip(f.sum(-1, keepdims=True) / np.maximum((m2 * C).sum(-1, keepdims=True), 1e-5), .7, 1.25))); d = np.roll(cv2.GaussianBlur(m, (0, 0), 15 * k), (int(16 * k), int(7 * k)), (0, 1))[q0:q1, :, None]; P = 255 * G ** (1 / LIN)
     R = 255 * (f + (1 - m2) * L(t * (1 - sh * d) + (1 - a) * P)) ** (1 / LIN); O = B.copy(); g = np.clip(cv2.GaussianBlur((a[..., 0] > 0).astype(F), (0, 0), 2 * k) * 2.2, 0, 1)[..., None]; O[y0:y1] = (B[q0:q1] + (R - B[q0:q1]) * g)[y0 - q0:y1 - q0]; return O
+def coat(B, m, k=.7):
+    """Low sun turns black fur the colour of rust. Dark pixels of the animal that lean to orange go most of the way back to black; white fur, skates and boxes are left alone."""
+    b, g, r = (B[..., i] for i in range(3)); v = np.maximum(r, 1e-3); q = (g - b) / np.maximum(r - b, 1e-3); st = lambda a, c, x: (lambda u: u * u * (3 - 2 * u))(np.clip((x - a) / (c - a), 0, 1)); w = m * st(.18, .42, (r - b) / v) * st(205, 130, r) * st(.12, .24, q) * st(.86, .74, q) * (r > b)
+    w = k * cv2.GaussianBlur(w.astype(F), (0, 0), 1.2 * B.shape[1] / 1080)[..., None]; y = (.114 * b + .587 * g + .299 * r)[..., None]; return B + (y * F([.90, .97, 1.08]) * .86 - B) * w
+def alone(m):
+    """Only the animal: boxes that stand elsewhere in the picture are dropped from the matte."""
+    n, l, st, _ = cv2.connectedComponentsWithStats((m > .04).astype(np.uint8)); return m * (l == 1 + int(np.argmax(st[1:, 4]))) if n > 2 else m
 def over(B, T): return B * (1 - T[..., 3:]) + T[..., :3]
 ease = lambda x: 1 - (1 - np.clip(x, 0, 1)) ** 3
 def back(x): x = np.clip(x, 0, 1) - 1; return 1 + 2.6 * x ** 3 + 1.6 * x ** 2
 class Cut:
     def __init__(s, G, M, SPR, TI, Z): from captions import Captions; s.G, s.M, s.K = G, M, Captions(SPR, os.environ.get('CAPTIONS', HERE + '/captions.json')); s.C = s.K.D; s.Z = np.load(Z); s.band = s.rd(TI + '/band.png') if os.path.exists(TI + '/band.png') else None; s.win = {c: s.window(c) for c in range(1, 13)}
     def rd(s, p): x = cv2.imread(p, -1); x = x if x.shape[:2] == (H, W) else cv2.resize(x, (W, H), interpolation=cv2.INTER_AREA if x.shape[0] > H else cv2.INTER_CUBIC); return x.astype(F)
-    def pic(s, c, f): return s.rd(f'{s.G}/c{c:02d}/p{f:04d}.png')
+    def mat(s, c, f): return s.rd(f'{s.M}/c{c:02d}/m{f:04d}.png') / 255
+    def pic(s, c, f): return coat(s.rd(f'{s.G}/c{c:02d}/p{f:04d}.png'), s.mat(c, f))
     def text(s, n, f, parts='lp'): x = s.K.at(n, f, W, H, parts); x[..., :3] *= 255; return x
     def shot(s, c, f):
-        I, n = s.pic(c, f), f'c{c:02d}'; T = s.text(n, f, 'l'); g = np.random.default_rng(f).normal(0, 1.5, (H, W, 1)).astype(F); T[..., :3] = T[..., :3] * F(s.C[n].get('tint', (.955, .975, 1.))) + g * T[..., 3:]; I = under(I, s.rd(f'{s.M}/c{c:02d}/m{f:04d}.png') / 255, T); return over(I, s.text(n, f, 'p')) if s.C[n].get('pill') else I
+        I, n = s.pic(c, f), f'c{c:02d}'; T = s.text(n, f, 'l'); g = np.random.default_rng(f).normal(0, 1.5, (H, W, 1)).astype(F); T[..., :3] = T[..., :3] * F(s.C[n].get('tint', (.955, .975, 1.))) + g * T[..., 3:]; m = s.mat(c, f); I = under(I, alone(m) if s.C[n].get('alone') else m, T); return over(I, s.text(n, f, 'p')) if s.C[n].get('pill') else I
     def window(s, c):
         """A 9:10 window for the small picture that keeps the animal in the middle, moving as little as it can."""
         b = s.Z[f'box{c}'][:NJ, 1]; b = np.where((b < .1) | (b > .75), {7: .42, 12: .46}.get(c, .45), b); y = np.clip(b * 1920 - 600, 0, 720) / 1920 * H; return np.convolve(np.pad(y, 7, 'edge'), np.ones(15) / 15, 'valid')

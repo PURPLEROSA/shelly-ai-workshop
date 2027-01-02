@@ -115,7 +115,7 @@ def face_idle(t):
     t = np.atleast_1d(np.asarray(t, float)); o = perf(np.full(len(t), -1.0)); o['t'] = t; n = np.ones(len(t)); o['pos'] = np.stack([.012 * np.sin(1.6 * t), .02 * np.sin(1.1 * t + 1), HM[2] + .07 + .008 * np.sin(2 * np.pi * .42 * t)], -1)
     o['pelvis'] = np.stack([-2 + 1. * np.sin(1.3 * t), 1.5 * np.sin(.9 * t), 4 + 0 * t], -1); o['spine'] = np.stack([1.5 + 1.8 * np.sin(2 * np.pi * .42 * t - .6), 1.2 * np.sin(.9 * t + .5), 2 * n], -1); o['head'] = K(t, (-1.2, (0, 2, 2)), (.20, (0, 2, 3)), (.62, (-3, 5, 31)), (.80, (-3, 6, 34)), (1.30, (-3, 6, 34)), (1.62, (-6, 12, 35)), (3.2, (-6, 13, 35)), sm=.05); 
     for s, x, y in (('R', .15, .06), ('L', -.17, -.05)): o['f' + s] = np.stack([x * n, y * n, ANK[2] * n], -1); o['a' + s] = np.tile([0., 0, -4 if s == 'R' else 8], (len(t), 1)); o['h' + s] = np.tile([.33, .16, -.33], (len(t), 1)) + .008 * np.stack([np.sin(1.2 * t), np.cos(1.4 * t), np.sin(1.7 * t)], -1)
-    o['spin'] = 0 * t; o['air'] = t > 99; o['blink'] = np.maximum(wink(t, 1.12, .075), .03 + .10 * st(1.3, 1.6, t)); o['ear'] = wink(t, 1.52, .045) + .6 * wink(t, 1.68, .045); return o
+    o['spin'] = 0 * t; o['air'] = t > 99; o['blink'] = np.maximum(WINK * wink(t, 1.12, .075), .03 + .10 * st(1.3, 1.6, t)); o['ear'] = wink(t, 1.52, .045) + .6 * wink(t, 1.68, .045); return o
 class Flesh:
     """Bones fold skin where flesh would only give. Round the neck and the shoulders the skin is relaxed as one sheet, head and body together, and its own relief is laid back on it (a delta mush); the coat follows."""
     def __init__(s, V, N, nb_, root, vi, vw, cell=.011, rounds=int(os.environ.get('RELAX', 90))):

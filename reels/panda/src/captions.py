@@ -8,14 +8,25 @@ def lines(q):
     for j, (text, y, h) in enumerate(q['lines']):
         lay, w = layout(text, q.get('gap', -.030), seed=j + 3); k = h * H / 1000 / W * 10 / TALL if h else q.get('fit', 9.72) / (w + .32); x0 = -w / 2 * k + (q['at'][j] / 100 - 5 if 'at' in q else 0); yc = (H / 2 - y * H / 1000) / W * 10 - k * TALL / 2; o.append(dict(text=text, lay=lay, w=w, k=k, x=x0 + w / 2 * k, y=yc, letters=[(c, 'p' if j == n - 1 and c in q.get('pink', '') else 'y', x0 + (x + width(c) / 2) * k, g) for c, x, b, g in lay]))
     return o
+def whole(x, notch=()):
+    """A cushion has no holes: where its rolls do not quite meet inside the outline, the sky would show through like a fault. notch: columns where a slit that opens to the outside is closed too."""
+    n, l, st, _ = cv2.connectedComponentsWithStats((x[..., 3] < 128).astype(np.uint8), connectivity=4); h, w = l.shape; d = np.zeros((h, w), np.uint8)
+    for i in range(1, n): d[l == i] = 255 * (st[i][0] > 0 and st[i][1] > 0 and st[i][0] + st[i][2] < w and st[i][1] + st[i][3] < h)
+    x = x.copy()
+    if len(notch):
+        a = cv2.copyMakeBorder((x[..., 3] > 127).astype(np.uint8), 60, 60, 60, 60, cv2.BORDER_CONSTANT); z = (cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (57, 57))) - a)[60:-60, 60:-60]; _, c = cv2.connectedComponents(z); z = np.isin(c, np.unique(c[:, list(notch)])[1:]).astype(np.uint8)
+        g = cv2.GaussianBlur(cv2.dilate(z, np.ones((5, 5), np.uint8)) * F(1), (0, 0), 1.6)[..., None]; e = np.clip(cv2.distanceTransform(cv2.copyMakeBorder((x[..., 3] > 127).astype(np.uint8) | z, 1, 1, 1, 1, cv2.BORDER_CONSTANT), cv2.DIST_L2, 5)[1:-1, 1:-1] / 26, 0, 1)[..., None]; tone = np.median(x[h // 3:h // 2, w // 4:w // 3, :3].reshape(-1, 3), 0) * (.35 + .6 * np.sin(np.pi * np.minimum(e * .62, 1)))
+        x[..., :3] = x[..., :3] * (1 - g) + tone * g; x[..., 3] = np.maximum(x[..., 3], np.clip(g[..., 0] * 1.6, 0, 1) * 255 * (e[..., 0] > 0))
+    if d.any(): d = cv2.dilate(d, np.ones((7, 7), np.uint8)); x[..., :3] = cv2.inpaint(x[..., :3], d, 5, cv2.INPAINT_TELEA); x[..., 3] = np.maximum(x[..., 3], d)
+    return x
 class Captions:
-    def __init__(s, spr, spec): s.dir, s.D, s.im, s.L = spr, json.load(open(spec)), {}, {}
+    def __init__(s, spr, spec): s.dir, s.D, s.im, s.L = spr, json.load(open(spec)), {}, {}; s.notch = {key(l[0], 'c'): q['notch'] for q in s.D.values() if 'notch' in q for l in q['lines'][-1:]}
     def sprite(s, k, scale):
         """Premultiplied picture, halved until it is less than twice too large."""
         m = 0
         while scale < .5: scale *= 2; m += 1
         if (k, m) not in s.im:
-            if m == 0: x = cv2.imread(f'{s.dir}/{k}.png', -1).astype(F) / 255; x[..., :3] *= x[..., 3:]; s.im[k, 0] = x
+            if m == 0: x = cv2.imread(f'{s.dir}/{k}.png', -1); x = (whole(x, s.notch.get(k, ())) if k.startswith('c_') else x).astype(F) / 255; x[..., :3] *= x[..., 3:]; s.im[k, 0] = x
             else: y = s.sprite(k, 2. ** -(m - 1) * .99 if m > 1 else 1.)[0]; s.im[k, m] = cv2.resize(y, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
         return s.im[k, m], scale
     def put(s, I, k, ppu, x, y, sx, sy, rot, size, shade=0.):
