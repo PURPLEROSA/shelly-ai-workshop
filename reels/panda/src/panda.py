@@ -8,7 +8,7 @@ NOSE = np.array([0, .1890, -.0200]); EN = unit(Rz(-EYR[0]) @ np.array([0, 1., .1
 LIP = CubicSpline([.072, .097, .127, .152, .177, .202], [-.0440, -.0590, -.0685, -.0695, -.0655, -.0640]); LY = np.linspace(.057, .217, 241); LZ = LIP(LY)
 def lipline(P):
     """A short mouth that turns up at the corners and meets the nose in a small split."""
-    x, y = np.abs(P[..., 0]), P[..., 1]; k = st(.147, .182, y); return (np.interp(y, LY, LZ) + .0150 * st(.016, .050, x) + k * (.0130 * np.exp(-(x / .0100) ** 1.5) - .0040 * np.exp(-((x - .024) / .013) ** 2))).astype(F)
+    x, y = np.abs(P[..., 0]), P[..., 1]; k = st(.147, .182, y); return (np.interp(y, LY, LZ) + .0120 * st(.018, .050, x) + k * (.0105 * np.exp(-(x / .0095) ** 1.5) - .0030 * np.exp(-((x - .022) / .013) ** 2))).astype(F)
 def eyeframe(P, s):
     m = np.array([s, 1, 1]); y = EN * m; x = unit(np.cross(y, (0, 0, 1.))); return (P - F(EC * m)) @ F(np.stack([x * s, y, np.cross(x, y)], 1))
 def head(P):
@@ -61,9 +61,9 @@ hf = hf[q_(hv[hf].mean(1)) > .095]; hv, hf, hn = finer(hv, hf, hn, bymouth, head
 p = toH(hv); hn_ = hn @ HR_
 def lipway(p, n):
     e = 5e-4; gx, gy = [(lipline(p + F(d)) - lipline(p - F(d))) / (2 * e) for d in ((e, 0, 0), (0, e, 0))]; g_ = np.stack([-gx, -gy, np.ones(len(p))], 1); g_ -= (g_ * n).sum(1, keepdims=True) * n; return (p[:, 2] - lipline(p)) / np.maximum(np.linalg.norm(g_, axis=1), .40)
-w_ = lipway(p, hn_); tk = st(.092, .140, p[:, 1]); hu, hl = .0018 * tk + .0005, .0030 * tk + .0006; mouthy = np.clip(np.where(w_ > 0, st(hu * 1.5, hu * .7, w_), st(hl * 1.4, hl * .75, -w_)) * st(.097, .108, p[:, 1]) * st(.050, .042, np.abs(p[:, 0])), 0, 1)
+w_ = lipway(p, hn_); tk = st(.092, .140, p[:, 1]); hu, hl = .0016 * tk + .0005, .0026 * tk + .0005; mouthy = np.clip(np.where(w_ > 0, st(hu * 1.5, hu * .7, w_), st(hl * 1.4, hl * .75, -w_)) * st(.097, .108, p[:, 1]) * st(.050, .042, np.abs(p[:, 0])), 0, 1)
 rim = np.zeros(len(p))
-for s in (-1, 1): q = eyeframe(p, s); rim = np.maximum(rim, st(1.15, .96, np.linalg.norm((q - (-.0015, 0, 0)) / (.0235, .028, .0203), axis=1)))
+for s in (-1, 1): q = eyeframe(p, s); rim = np.maximum(rim, st(1.15, .96, np.linalg.norm((q - (-.0015, 0, 0)) / (.0215, .028, .0183), axis=1)))
 nosey = st(.034, .028, np.linalg.norm((p - NOSE) * (1, 1.0, 1.28), axis=1)) * st(-.052, -.044, p[:, 2]); R['head_bare'] = F(np.clip(np.maximum.reduce([mouthy, rim, nosey]), 0, 1)); R['head_mouth'] = F(mouthy)
 def nose(P):
     """Broad, soft-cornered, like a rounded triangle."""
@@ -85,11 +85,11 @@ def patch(p):
 def ink(P, head_=None):
     """Where the coat is black, in metres inside the edge: arms and the yoke over the shoulders, legs, ears, eyes."""
     P = P.astype(F); n = .016 * noise(P, 6.5) + .007 * noise(P, 19., 4.); a = np.minimum(limb(P, SR + .15 * (ER - SR), ER, WR, ARM_), limb(P, SL + .15 * (EL - SL), EL, WL, ARM_)); a = np.minimum(a, np.minimum(paw(P, WR, ER, UPR)[0], paw(P, WL, EL, UPL)[0]))
-    zc = 1.575 - .055 * st(.0, .30, P[:, 1]) + .03 * st(.0, -.2, P[:, 1]); yoke = np.abs(P[:, 2] - zc) - (.092 + .05 * st(.10, .34, np.abs(P[:, 0]))); tr = np.min([ell(P, *e) for e in TRUNK], axis=0); ax = np.maximum(a - .11, np.minimum(a - .020, a - tr - .015)); k = su(ax, np.maximum(yoke, a - .60), .05)
+    zc = 1.575 - .055 * st(.0, .30, P[:, 1]) + .03 * st(.0, -.2, P[:, 1]); sh = np.abs(P[:, 0]); yoke = np.maximum(P[:, 2] - zc - .092 - .19 * st(.13, .33, sh), zc - P[:, 2] - .092 - .05 * st(.10, .34, sh)); tr = np.min([ell(P, *e) for e in TRUNK], axis=0); ax = np.maximum(a - .11, np.minimum(a - .020, a - tr - .015)); k = su(ax, np.maximum(yoke, a - .60), .05)
     for H_, K_, A_ in ((HR, KR, AR), (HL, KL, AL)):                                          # a leg is black from a third of the way down the thigh, all the way round
         q = limb(P, H_, K_, A_, LEG_); u = unit(K_ - H_); top = .36 * np.linalg.norm(K_ - H_) - (P - F(H_)) @ F(u); l = np.maximum(q - .075, top); k = np.minimum(k, l)
     k = k + n
-    if head_ is not None: p = toH(P); e = np.maximum(st(.012, .002, ear(p.astype(F), 1)), st(.012, .002, ear(p.astype(F), -1))) * (p[:, 2] > EARC[3] - .012); k = np.where(q_(P) > .12, 1., k); return np.maximum.reduce([-k, patch(p) * HS + .003 * noise(P, 40.), (e - .4) * .05])
+    if head_ is not None: p = toH(P); e = np.maximum(st(.012, .002, ear(p.astype(F), 1)), st(.012, .002, ear(p.astype(F), -1))) * (p[:, 2] > EARC[3] - .012); q = q_(P); rd = np.linalg.norm(P - F(NK_) - q[:, None] * F(NU), axis=1); k = np.where((q > .12) & (rd < .285 + .25 * st(.17, .24, q)), 1., k); return np.maximum.reduce([-k, patch(p) * HS + .003 * noise(P, 40.), (e - .4) * .05])
     return -k
 # ------------------------------------------------------------------ groom
 g = np.random.default_rng(3); KN = 9
@@ -106,13 +106,13 @@ for K_, A_ in ((KR, AR), (KL, AL)): ax_ = unit(A_ - K_); foot = np.maximum(foot,
 i, b = scatter(v, f, (1 - covered) * (1 - foot) + 1e-4, nb); P = (v[f[i]] * b[..., None]).sum(1); N = unit((n[f[i]] * b[..., None]).sum(1)); D = flow(P); pawd = np.minimum(np.linalg.norm(P - (WR + unit(WR - ER) * .08), axis=1), np.linalg.norm(P - (WL + unit(WL - EL) * .08), axis=1)); arm = np.minimum(cone(P.astype(F), SR, WR, .13, .09), cone(P.astype(F), SL, WL, .13, .09)) < .03; under = np.clip(-N[:, 2], 0, 1); cuff = np.minimum(np.linalg.norm(P - AR, axis=1), np.linalg.norm(P - AL, axis=1))
 Ln = .092 + .020 * st(1.6, 1.1, P[:, 2]) + arm * under * .020; Ln *= (.38 + .62 * st(.11, .22, pawd)) * (.72 + .28 * st(.14, .30, cuff)); Ln *= 1 + .16 * np.clip(noise(P, 9.), -1.5, 1.5); L_.append((P, N, D, Ln, np.zeros(nb)))
 p = toH(hv); neck_ = lambda P: st(.235, .165, q_(P)); w = (1 - R['head_bare']) ** 2 * (1 - .55 * neck_(hv)) * (1 + 1.6 * st(.06, .16, p[:, 1])) * st(QA - .01, QB - .01, q_(hv)) + 1e-7
-i, b = scatter(hv, hf, w, nh); P = (hv[hf[i]] * b[..., None]).sum(1); N = unit((hn[hf[i]] * b[..., None]).sum(1)); p = toH(P); bare = (R['head_bare'][hf[i]] * b).sum(1); k = (bare < .45) & (np.min([np.linalg.norm(p - EC * (s, 1, 1), axis=1) for s in (-1, 1)], axis=0) > .0212); P, N, p, bare = P[k], N[k], p[k], bare[k]
+i, b = scatter(hv, hf, w, nh); P = (hv[hf[i]] * b[..., None]).sum(1); N = unit((hn[hf[i]] * b[..., None]).sum(1)); p = toH(P); bare = (R['head_bare'][hf[i]] * b).sum(1); k = (bare < .45) & (np.min([np.linalg.norm(p - EC * (s, 1, 1), axis=1) for s in (-1, 1)], axis=0) > .0200); P, N, p, bare = P[k], N[k], p[k], bare[k]
 wl = lipway(p, N @ HR_); nearlip = st(.019, .004, np.abs(wl)) * st(.088, .104, p[:, 1]) * st(.060, .046, np.abs(p[:, 0])); eyeside = [np.linalg.norm(p - EC * (s, 1, 1), axis=1) for s in (-1, 1)]; Dh = unit(p - np.array([0, .200, -.030])) + np.array([0, -.25, 0]) + st(-.0, -.07, p[:, 2])[:, None] * st(.14, .06, p[:, 1])[:, None] * np.array([0, -.1, -.45]); Dh[:, 2] *= 1 - .7 * nearlip                                   # the face is a dandelion: every hair points away from the nose
 for s_, e in zip((-1, 1), eyeside): k_ = st(.050, .024, e)[:, None]; o_ = p - EC * (s_, 1, 1); Dh = Dh * (1 - k_) + k_ * (unit(o_) * 1.2 + np.array([0, -.35, 0]))
 nn_ = neck_(P); Dh = unit(unit(Dh) @ HR_.T * (1 - nn_)[:, None] + nn_[:, None] * np.array([0, -.10, -1.])); isear = np.maximum(st(.012, .002, ear(p.astype(F), 1)), st(.012, .002, ear(p.astype(F), -1))) * (p[:, 2] > EARC[3] - .012)
 for s in (-1, 1): k_ = isear * (p[:, 0] * s > 0); o_ = unit(p - np.array([s * (EARC[0] - .012), EARC[1], EARC[3] - .01])); Dh = Dh * (1 - k_[:, None]) + k_[:, None] * (o_ @ HR_.T)                   # ears are pompoms
-side = st(.05, .13, np.abs(p[:, 0])); Lh = np.interp(p[:, 1], [-.15, -.03, .05, .085, .122, .157, .187], [.078, .066, .046, .031, .0170, .0100, .0070]); Lh = Lh + side * st(.02, -.05, p[:, 2]) * st(.13, .05, p[:, 1]) * .034; Lh = np.where((p[:, 2] < -.05) & (p[:, 1] < .078), np.maximum(Lh, .054), Lh); Lh = Lh * (1 - isear) + .040 * isear
-for e in eyeside: Lh *= .16 + .84 * st(.0225, .068, e) ** .9
+side = st(.05, .13, np.abs(p[:, 0])); Lh = np.interp(p[:, 1], [-.15, -.03, .05, .085, .122, .157, .187], [.078, .066, .046, .031, .0170, .0100, .0070]); Lh = Lh + side * st(.02, -.05, p[:, 2]) * st(.13, .05, p[:, 1]) * .034; lo = st(-.035, -.065, p[:, 2]) * st(.100, .030, p[:, 1]); Lh = Lh + np.maximum(.054 - Lh, 0) * lo; Lh = Lh * (1 - isear) + .040 * isear
+for e in eyeside: Lh *= .16 + .84 * st(.0195, .068, e) ** .9
 Lh *= 1 - .82 * nearlip; Lh = Lh + (.086 - Lh) * nn_ * (1 - isear); Lh *= (1 - .55 * bare / .45 * .8) * (1 + .12 * np.clip(noise(P, 22.), -1.5, 1.5)); L_.append((P, N, Dh, Lh, 1 - nn_)); say('roots')
 P, N, D, Ln = [np.concatenate([a[k] for a in L_]) for k in range(4)]; H = np.concatenate([a[4] for a in L_]); m = len(P); nb_ = len(L_[0][0]); K = np.concatenate([ink(P[:nb_]), ink(P[nb_:], True)]); INK = F(st(-.007, .007, K + g.normal(0, .0045, m)))
 T = unit(D - (D * N).sum(1, keepdims=True) * N); Bn = np.cross(N, T); swirl = .30 * noise(P, 6.)[:, None] + .20 * noise(P, 19., 3.)[:, None]; T = unit(T + swirl * Bn * (1 - .6 * H)[:, None])
@@ -128,7 +128,7 @@ def clump(C, spacing, k0, k1, pw):
     return C
 C = clump(C, 16, .30, .84, 1.05); C = clump(C, 120, .12, .66, 1.3); C = clump(C, 700, .05, .46, 1.6); fly = g.random(m) < .045; C[fly, 1:] += (g.normal(0, .006, (fly.sum(), 1, 3)) + N[fly][:, None] * .008) * u[None, 1:, None] ** 1.5; over = np.zeros(m, bool)
 for s_ in (-1, 1):                                                                              # no strand may lie across an eye
-    q = eyeframe(toH(C.reshape(-1, 3)), s_); over |= (((q[:, 0] / .0212) ** 2 + (q[:, 2] / .0186) ** 2 < 1) & (q[:, 1] > 0) & (q[:, 1] < .07)).reshape(m, KN)[:, 2:].any(1); q = toH(C.reshape(-1, 3)) - EC * (s_, 1, 1); over |= (((q[:, 0] / .0192) ** 2 + (q[:, 2] / .0180) ** 2 < 1) & (q[:, 1] > .004) & (q[:, 1] < .09)).reshape(m, KN)[:, 1:].any(1)
+    q = eyeframe(toH(C.reshape(-1, 3)), s_); over |= (((q[:, 0] / .0196) ** 2 + (q[:, 2] / .0168) ** 2 < 1) & (q[:, 1] > 0) & (q[:, 1] < .07)).reshape(m, KN)[:, 2:].any(1); q = toH(C.reshape(-1, 3)) - EC * (s_, 1, 1); over |= (((q[:, 0] / .0182) ** 2 + (q[:, 2] / .0162) ** 2 < 1) & (q[:, 1] > .004) & (q[:, 1] < .09)).reshape(m, KN)[:, 1:].any(1)
 say('over the eyes', over.sum()); C[over] = C[over][:, :1] + (C[over] - C[over][:, :1]) * .12
 R['fur'] = C; R['fur_r'] = F(np.where(under_, .00020, .00029) * (1 - .25 * H) * g.uniform(.75, 1.25, m)); R['fur_h'] = F(np.arange(m) >= nb_); R['fur_u'] = under_; R['fur_ink'] = INK; R['body_ink'] = F(st(-.010, .010, ink(v))); R['head_ink'] = F(st(-.008, .008, ink(hv, True)))
 for s, (o, M) in FOOT.items(): R['foot' + s] = F(np.vstack([np.hstack([M * SK, o[:, None]]), [0, 0, 0, 1]]))

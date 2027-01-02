@@ -45,4 +45,4 @@ def cameras(t, A=None):
     return O
 def face_camera(t):
     """Camera 0, the opening: a slow push towards a bear who has just noticed you."""
-    A = Act(MO.face_idle); t = np.asarray(t, float); q = np.radians(38); d = 1.52 - .13 * t; h = sm(A.head, 96, .25); h = A.at(h, t); a = h * .35 + h.mean(0) * .65 + np.array([-.01, .02, -.082]); p = a + np.stack([-np.sin(q) * d, np.cos(q) * d, -.05 + 0 * t], -1) + N_(t, 3.) * .006; R = lookat(p, a + N_(t, 8.) * .004, -1.5); return {0: dict(name='', p=p, R=R, lens=np.full(len(t), 90.), foc=np.linalg.norm(A.at('nose', t) - p, axis=1) + .10, fst=9., card=1.25, ev=0., eye=1.6)}
+    A = Act(MO.face_idle); t = np.asarray(t, float); q = np.radians(FACEC[0]); d = FACEC[1] - FACEC[2] * t; h = sm(A.head, 96, .25); h = A.at(h, t); a = h * .35 + h.mean(0) * .65 + np.array(FACEC[4]); p = a + np.stack([-np.sin(q) * d, np.cos(q) * d, -.05 + 0 * t], -1) + N_(t, 3.) * .006; R = lookat(p, a + N_(t, 8.) * .004, -1.5); return {0: dict(name='', p=p, R=R, lens=np.full(len(t), FACEC[3]), foc=np.linalg.norm(A.at('nose', t) - p, axis=1) + .10, fst=9., card=1.25, ev=0., eye=1.6)}

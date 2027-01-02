@@ -1,5 +1,5 @@
 """python film.py mattes EXRDIR GRADED OUTDIR cams [frames]          makes cNN/mNNNN.png: how much of every pixel is the animal or the props, cleaned with the finished picture as a guide
-python film.py cut GRADED MATTES BALLOONS TITLES CAMS.npz SCORE.wav OUT.mp4 [crf] [a-b] [WxH]     the reel: the look at you (2 s), twelve cameras with their lettering behind the animal (24 s), all of them at once (4 s)"""
+python film.py cut GRADED MATTES SPRITES TITLES CAMS.npz SCORE.wav OUT.mp4 [crf] [a-b] [WxH]     the reel: the look at you (2 s), twelve cameras with their lettering behind the animal (24 s), all of them at once (4 s)"""
 import sys, os, subprocess, numpy as np, cv2; F = np.float32; W, H, FPS, NJ = 1080, 1920, 24, 48; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 def span(s): return [i for p in s.split(',') for i in (range(int(p.split('-')[0]), int(p.split('-')[1]) + 1) if '-' in p else [int(p)])]
 def guided(I, p, r, e):
@@ -17,24 +17,21 @@ def raw(p):
         for n, c in part.channels.items():
             if 'matte' in part.name() + n: x = np.asarray(c.pixels, F); return x if x.ndim == 2 else x[..., 0]
 def under(B, m, T, sh=.34):
-    """Slides the lettering T (straight alpha) between the animal and everything behind it. The colour that shows through the fringe of the coat is taken out and the letters put in its place."""
-    a = T[..., 3:] / 255
-    y = np.where(a[..., 0].max(1) > 0)[0]
+    """Slides the lettering T (premultiplied) between the animal and everything behind it. The colour that shows through the fringe of the coat is taken out and the letters put in its place."""
+    a = T[..., 3:]; y = np.where(a[..., 0].max(1) > 0)[0]
     if not len(y): return B
     y0, y1 = max(int(y[0]) - 2, 0), int(y[-1]) + 3; b, m_, t, a = B[y0:y1], m[y0:y1, :, None], T[y0:y1, :, :3], a[y0:y1]; k = b.shape[1] / 1080; w = (m_[..., 0] < .015).astype(F); G = b.copy(); z = cv2.GaussianBlur(w, (0, 0), 7 * k); bg = cv2.GaussianBlur(b * w[..., None], (0, 0), 7 * k); z2 = cv2.GaussianBlur(w, (0, 0), 40 * k); bg2 = cv2.GaussianBlur(b * w[..., None], (0, 0), 40 * k); u = np.clip(z / .05, 0, 1)[..., None]; est = (bg / np.maximum(z, 1e-4)[..., None]) * u + (bg2 / np.maximum(z2, 1e-4)[..., None]) * (1 - u); v = np.clip(m_ / .05, 0, 1); G = b * (1 - v) + est * v
-    d = np.roll(cv2.GaussianBlur(m, (0, 0), 15 * k), (int(16 * k), int(7 * k)), (0, 1))[y0:y1, :, None]; t = t * (1 - sh * d); O = B.copy(); O[y0:y1] = b + (1 - m_) * a * (t - G); return O
-def over(B, T): a = T[..., 3:] / 255; return B * (1 - a) + T[..., :3] * a
+    d = np.roll(cv2.GaussianBlur(m, (0, 0), 15 * k), (int(16 * k), int(7 * k)), (0, 1))[y0:y1, :, None]; t = t * (1 - sh * d); O = B.copy(); O[y0:y1] = b + (1 - m_) * (t - a * G); return O
+def over(B, T): return B * (1 - T[..., 3:]) + T[..., :3]
 ease = lambda x: 1 - (1 - np.clip(x, 0, 1)) ** 3
 def back(x): x = np.clip(x, 0, 1) - 1; return 1 + 2.6 * x ** 3 + 1.6 * x ** 2
 class Cut:
-    def __init__(s, G, M, BAL, TI, Z): import json; s.G, s.M, s.B, s.C = G, M, BAL, json.load(open(os.environ.get('CAPTIONS', HERE + '/captions.json'))); s.Z = np.load(Z); s.band = s.rd(TI + '/band.png') if os.path.exists(TI + '/band.png') else None; s.win = {c: s.window(c) for c in range(1, 13)}
+    def __init__(s, G, M, SPR, TI, Z): from captions import Captions; s.G, s.M, s.K = G, M, Captions(SPR, os.environ.get('CAPTIONS', HERE + '/captions.json')); s.C = s.K.D; s.Z = np.load(Z); s.band = s.rd(TI + '/band.png') if os.path.exists(TI + '/band.png') else None; s.win = {c: s.window(c) for c in range(1, 13)}
     def rd(s, p): x = cv2.imread(p, -1); x = x if x.shape[:2] == (H, W) else cv2.resize(x, (W, H), interpolation=cv2.INTER_AREA if x.shape[0] > H else cv2.INTER_CUBIC); return x.astype(F)
     def pic(s, c, f): return s.rd(f'{s.G}/c{c:02d}/p{f:04d}.png')
-    def text(s, n, f): p = f'{s.B}/{n}/t{f:04d}.png'; return s.rd(p) if os.path.exists(p) else None
+    def text(s, n, f, parts='lp'): x = s.K.at(n, f, W, H, parts); x[..., :3] *= 255; return x
     def shot(s, c, f):
-        I, n = s.pic(c, f), f'c{c:02d}'; T = s.text(n, f)
-        if T is None: return I
-        q = s.C[n].get('pilly'); cut = int((q - 32) / 1000 * H) if q else H; P = T.copy(); P[:cut] = 0; T[cut:] = 0; g = np.random.default_rng(f).normal(0, 1.5, (H, W, 1)).astype(F); T[..., :3] = (T[..., :3] * F(s.C[n].get('tint', (.955, .975, 1.)))) + g; I = under(I, s.rd(f'{s.M}/c{c:02d}/m{f:04d}.png') / 255, T); return over(I, P) if q else I
+        I, n = s.pic(c, f), f'c{c:02d}'; T = s.text(n, f, 'l'); g = np.random.default_rng(f).normal(0, 1.5, (H, W, 1)).astype(F); T[..., :3] = T[..., :3] * F(s.C[n].get('tint', (.955, .975, 1.))) + g * T[..., 3:]; I = under(I, s.rd(f'{s.M}/c{c:02d}/m{f:04d}.png') / 255, T); return over(I, s.text(n, f, 'p')) if s.C[n].get('pill') else I
     def window(s, c):
         """A 9:10 window for the small picture that keeps the animal in the middle, moving as little as it can."""
         b = s.Z[f'box{c}'][:NJ, 1]; b = np.where((b < .1) | (b > .75), {7: .42, 12: .46}.get(c, .45), b); y = np.clip(b * 1920 - 600, 0, 720) / 1920 * H; return np.convolve(np.pad(y, 7, 'edge'), np.ones(15) / 15, 'valid')
@@ -52,10 +49,8 @@ class Cut:
         b, f = divmod(n, NJ)
         if b <= 12: return s.shot(b, f)
         k = n - 13 * NJ; I = s.grid(f, k)
-        if s.band is not None: e = float(ease((k - 8) / 9)); T = s.band.copy(); T[..., 3] *= min(1, e * 1.5); I = over(I, np.roll(T, int(-(1 - e) * 40 * H / 1920), 0))
-        for q in ('cells', 'ask'):
-            T = s.text(q, min(k, 95))
-            if T is not None: I = over(I, T)
+        if s.band is not None: e = float(ease((k - 8) / 9)); T = s.band.copy(); T[..., 3] *= min(1, e * 1.5) / 255; T[..., :3] *= T[..., 3:]; I = over(I, np.roll(T, int(-(1 - e) * 40 * H / 1920), 0))
+        for q in ('cells', 'ask'): I = over(I, s.text(q, k))
         return I
 if __name__ == '__main__':
     A = sys.argv[2:]; cv2.setNumThreads(2)

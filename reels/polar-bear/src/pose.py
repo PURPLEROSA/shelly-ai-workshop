@@ -23,6 +23,6 @@ EYR = (.55, .22); LID = (.0150, .0045, .0125, .0100)                            
 EARC = (.094, -.058, .088, .066)
 FAT = ((1.0, (.01, .16, 1.17), (.26, .22, .20)), (.8, (0, -.33, 1.05), (.25, .16, .18)), (.5, (.21, .10, .92), (.14, .16, .16)), (.5, (-.25, -.02, .92), (.14, .16, .16)), (.45, (.03, .26, 1.47), (.22, .14, .13)), (.3, (.40, .10, 1.60), (.12, .10, .10)), (.3, (-.35, .14, 1.66), (.12, .10, .10))); JIG = .30
 STANCE, SQUAT, HAND = 1., 0., 0.                                                        # feet further apart, a shallower crouch (m), hands further out (m)
-POVP = (.0, -.055, .200); EYT = 16.; CLAW = (.030, .024, .020)
+POVP = (.0, -.055, .200); FACEC = (38., 1.52, .13, 90., (-.01, .02, -.082)); EYT = 16.; CLAW = (.030, .024, .020)
 if os.environ.get('WHO') == 'panda':
     import sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../panda/src')); from pose_panda import *

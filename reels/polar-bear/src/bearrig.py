@@ -47,16 +47,17 @@ def furmat(name, inked=False):
     if t:
         h = t.n('ShaderNodeBsdfHairPrincipled'); h.model = 'CHIANG'; h.parametrization = 'COLOR'; hi_ = t.n('ShaderNodeHairInfo'); u, rn = hi_.outputs['Intercept'], hi_.outputs['Random']
         c = t.mix(t.rng(u, .05, .70), (.86, .80, .69, 1), (.965, .952, .925, 1)); c = t.mix(t.mul(t.m('GREATER_THAN', rn, .84), .35), c, (.93, .875, .77, 1))
-        if inked: k = t.mix(t.rng(u, .30, 1.), (.0048, .0042, .0042, 1), (.0125, .0098, .0088, 1)); k = t.mix(t.mul(t.m('GREATER_THAN', rn, .90), .5), k, (.026, .019, .015, 1)); c = t.mix(t.attr('ink'), c, k)                    # black hair is a very dark brown, paler where the sun has been at the tips
+        if inked: k = t.mix(t.rng(u, .30, 1.), (.0036, .0036, .0039, 1), (.0060, .0055, .0055, 1)); k = t.mix(t.mul(t.m('GREATER_THAN', rn, .90), .5), k, (.012, .0098, .0088, 1)); c = t.mix(t.attr('ink'), c, k)                    # black hair is a very dark brown, paler where the sun has been at the tips
         t.put(h.inputs['Color'], c)
         for k, v in (('Roughness', .38), ('Radial Roughness', .55), ('Coat', .12), ('IOR', 1.50), ('Random Roughness', .25)):
             if k in h.inputs: h.inputs[k].default_value = v
+        if inked: t.put(h.inputs['IOR'], t.rng(t.attr('ink'), 0., 1., 1.50, 1.37))                     # or a low orange sun paints its gloss brown
         t.out(h)
     return m
 def skinmat():
     m, t = material('pb_skin')
     if t:
-        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, t.mix(t.attr('ink'), (.60, .54, .46, 1), (.022, .018, .017, 1)), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), t.mix(mo, (.32,) * 3 + (1,), (.58,) * 3 + (1,))), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, t.m('SUBTRACT', .35, t.mul(mo, .27))), 'Coat Roughness': .22}))
+        b = t.rng(t.attr('bare'), .35, .75); mo = t.attr('mouth'); o = t.n('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; c = t.mix(b, t.mix(t.attr('ink'), (.60, .54, .46, 1), (.022, .018, .017, 1)), (.016, .014, .015, 1)); t.out(t.pbr(c, t.mix(b, (.8,) * 3 + (1,), t.mix(t.m('MAXIMUM', mo, t.attr('ink')), (.32,) * 3 + (1,), (.58,) * 3 + (1,))), 0., Normal=t.bump(t.noise(o, 520., 4), .0006, .6), **{'Coat Weight': t.mul(b, t.m('SUBTRACT', .35, t.mul(t.m('MAXIMUM', mo, t.attr('ink')), .27))), 'Coat Roughness': .22}))
     return m
 def bear(b=None):
     b = np.load(os.environ.get('BEAR') or BB + '/bear.npz') if b is None else b; O = []; add = O.append; inked = 'fur_ink' in b; ink_ = lambda k: b[k + '_ink'] if inked else np.zeros(len(b[k + '_v']))

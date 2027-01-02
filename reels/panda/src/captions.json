@@ -3,18 +3,18 @@
   "lines": [
    [
     "TRACKING",
-    120,
-    0
+    134,
+    109.6
    ],
    [
     "SHOT #1",
-    262,
-    118
+    283,
+    122
    ]
   ],
   "pink": "1",
   "pill": "running ahead",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -24,18 +24,18 @@
   "lines": [
    [
     "LOW ANGLE",
-    120,
-    0
+    183,
+    97.4
    ],
    [
     "#2",
-    250,
-    118
+    318,
+    122
    ]
   ],
   "pink": "2",
   "pill": "left on the ground",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -45,18 +45,18 @@
   "lines": [
    [
     "TOP SHOT",
-    120,
-    0
+    429,
+    109.3
    ],
    [
     "#3",
-    262,
-    118
+    578,
+    122
    ]
   ],
   "pink": "3",
   "pill": "straight down",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -66,18 +66,18 @@
   "lines": [
    [
     "DUTCH",
-    120,
+    126,
     150
    ],
    [
     "ANGLE #4",
-    285,
-    118
+    321,
+    113.8
    ]
   ],
   "pink": "4",
   "pill": "crooked on purpose",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -87,18 +87,18 @@
   "lines": [
    [
     "RACK",
-    120,
+    172,
     150
    ],
    [
     "FOCUS #5",
-    285,
-    118
+    367,
+    113.1
    ]
   ],
   "pink": "5",
   "pill": "focus jumps too",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -108,18 +108,18 @@
   "lines": [
    [
     "SILHOUETTE",
-    130,
-    0
+    282,
+    90.2
    ],
    [
     "#6",
-    245,
-    118
+    408,
+    122
    ]
   ],
   "pink": "6",
   "pill": "into the sun",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -129,18 +129,18 @@
   "lines": [
    [
     "CRASH",
-    120,
+    157,
     150
    ],
    [
     "ZOOM #7",
-    285,
-    118
+    354,
+    121.5
    ]
   ],
   "pink": "7",
   "pill": "straight to the face",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -150,18 +150,18 @@
   "lines": [
    [
     "SKATE",
-    120,
+    102,
     150
    ],
    [
     "CAM #8",
-    285,
-    118
+    298,
+    122
    ]
   ],
   "pink": "8",
   "pill": "bolted to the boot",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -171,18 +171,18 @@
   "lines": [
    [
     "DOLLY",
-    120,
+    113,
     150
    ],
    [
     "ZOOM #9",
-    285,
-    118
+    309,
+    120.9
    ]
   ],
   "pink": "9",
   "pill": "the beach runs away",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -192,18 +192,18 @@
   "lines": [
    [
     "360 ORBIT",
-    120,
-    0
+    186,
+    108.0
    ],
    [
     "#10",
-    250,
-    118
+    333,
+    122
    ]
   ],
   "pink": "10",
   "pill": "all the way round",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -213,18 +213,18 @@
   "lines": [
    [
     "FPV DRONE",
-    120,
-    0
+    209,
+    101.2
    ],
    [
     "#11",
-    250,
-    118
+    348,
+    122
    ]
   ],
   "pink": "11",
   "pill": "under the belly",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -234,13 +234,13 @@
   "lines": [
    [
     "POV #12",
-    130,
-    0
+    455,
+    135.5
    ]
   ],
   "pink": "12",
   "pill": "riding the panda",
-  "pilly": 800,
+  "pilly": 782,
   "hits": [
    13,
    36
@@ -250,13 +250,13 @@
   "lines": [
    [
     "SAME JUMP",
-    90,
-    0
+    185,
+    96.2
    ],
    [
     "12 FILMS",
-    225,
-    118
+    318,
+    122
    ]
   ],
   "pink": "12",
