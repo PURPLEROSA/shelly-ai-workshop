@@ -35,8 +35,9 @@ def letter(c, h=.013, flat=.94):
 def layout(text, gap=-.035, space=.20, bob=.0, seed=1):
     """x of every letter; letters press against each other."""
     x = 0; o = []; g = np.random.default_rng(seed)
-    for c in text:
+    for i, c in enumerate(text):
         if c == ' ': x += space; continue
+        if i and text[i - 1] != ' ' and 'I' in (c, text[i - 1]): x += .055                       # a lone stroke needs air, or it melts into its neighbours
         o.append((c, x, bob * g.uniform(-1, 1), g.uniform(-1, 1))); x += width(c) + gap
     return o, x - gap
 def cushion(text, lay, d0=.066, rt=.092, h=.014, rib=.165, z0=-.10, pad=.25):

@@ -9,7 +9,8 @@ It uses the rig, the performance, the beach and the cameras of [`../polar-bear`]
 | `src/pose_panda.py` | proportions: joints, trunk, limbs, head size, eyes, where the fat sits and how much it wobbles |
 | `src/panda.py OUT.npz [hairs]` | flesh as distance formulas, 1.3 million strands, black and white by where they grow |
 | `src/letters.py` | an alphabet of balloons made of round tubes, and the stitched black cushion behind a line |
-| `src/balloon.py OUT captions.json name,name SPP [frames]` | renders the captions: they blow up letter by letter, float, and jump when the panda lands |
+| `src/balloon.py SPRITES captions.json [names]` | renders every balloon once, large and cut out: letters, cushions, pink pills |
+| `src/captions.py` | plays with those pictures: they blow up letter by letter, press on each other, float, and jump when the panda lands |
 | `src/captions.json` | the words, their size and place |
 | `src/film.py mattes ...` / `cut ...` | slides the lettering between the fur and the sky, then cuts the reel on the beat |
 | `src/hero.py` | one pose, cut out, for posters |
@@ -25,10 +26,9 @@ WHO=panda MATTE=1 BEAR=panda.npz PH=<poly haven assets> python real.py EXR 900x1
 python finish.py EXR PNG 0-12
 cd ../../panda/src
 python film.py mattes EXR PNG MATTES 0-12
-python balloon.py BAL captions.json c00,c01,c02,c03,c04,c05,c06,c07,c08,c09,c10,c11,c12 24
-python balloon.py BAL captions.json cells,ask 24 0-95
+python balloon.py SPRITES captions.json
 node band.js TITLES
-python film.py cut PNG MATTES BAL TITLES EXR/cams.npz score.wav OUT.mp4
+python film.py cut PNG MATTES SPRITES TITLES EXR/cams.npz score.wav OUT.mp4
 ```
 
 Rendered frames, films and fonts stay out of the repository. Beach photograph and materials: Poly Haven (CC0). Small type: Rubik (SIL OFL).

@@ -29,8 +29,20 @@ class Captions:
         """The caption n at frame f, premultiplied, colours 0 to 1. parts: l the lettering, p the pill."""
         q = s.D[n]; L = s.L[n] = s.L.get(n) or lines(q); I = np.zeros((h, w, 4), F); T = f / 24; t0, step = q.get('start', 0), q.get('step', .62); i = 0; hit = sum(math.exp(-(T - a / 24) * 8) * math.sin((T - a / 24) * 34) * (T > a / 24) for a in q.get('hits', [])); grow = lambda t: (lambda a: 0. if a <= 0 else 1 - math.exp(-a * 15) * math.cos(a * 27))((f - t) / 24 + .03); todo = []
         for j, l in enumerate(L):
-            k = l['k']; e = grow(t0 - 1 + (step * j if 'at' in q else 2 * j)); ck = key(l['text'], 'c'); p = min(400, max(130, k * 108 * 1.35))
-            if 'l' in parts and e > .02: e = min(1., .55 + .45 * e); s.put(I, ck, p, l['x'], l['y'], k * e * (1 - .02 * hit), k * e * (1 + .03 * hit), 0., .05 * k)
+            k = l['k']; ck = key(l['text'], 'c'); s.sprite(ck, 1.); p = s.im[ck, 0].shape[1] / (l['w'] + .52)
+            if 'l' in parts:                                                                    # the cushion swells open under each letter, just ahead of it
+                u = w / 10.; m = None; i0 = i
+                for q_, (c, col, x, g) in enumerate(l['letters']):
+                    g_ = min(1., max(0., (f - t0 - (i0 + q_) * step) / 2.2 + .70))
+                    if g_ < 1 and m is None: m = np.zeros((h, w), F)
+                if m is not None:
+                    for q_, (c, col, x, g) in enumerate(l['letters']):
+                        g_ = min(1., max(0., (f - t0 - (i0 + q_) * step) / 2.2 + .70)); r = (.86 * k + .5 * k * width(c)) * g_ ** .6
+                        if g_ > .03: cv2.ellipse(m, (int((w / 2 + x * u) * 16), int((h / 2 - l['y'] * u) * 16)), (int(r * u * 16), int(1.0 * k * u * 16 * g_ ** .6)), 0, 0, 360, 1., -1, cv2.LINE_AA, 4)
+                    m = cv2.GaussianBlur(m, (0, 0), 1.2 * w / 1080)
+                if m is None or m.max() > 0:
+                    J = I if m is None else np.zeros_like(I); s.put(J, ck, p, l['x'], l['y'], k * (1 - .02 * hit), k * (1 + .03 * hit), 0., .05 * k)
+                    if m is not None: J *= m[..., None]; I *= 1 - J[..., 3:]; I += J
             for c, col, x, g in l['letters']: todo.append((c, col, x, g, l, i)); i += 1
         if 'l' in parts:
             for c, col, x, g, l, i_ in todo:

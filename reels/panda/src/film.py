@@ -36,7 +36,7 @@ class Cut:
         """A 9:10 window for the small picture that keeps the animal in the middle, moving as little as it can."""
         b = s.Z[f'box{c}'][:NJ, 1]; b = np.where((b < .1) | (b > .75), {7: .42, 12: .46}.get(c, .45), b); y = np.clip(b * 1920 - 600, 0, 720) / 1920 * H; return np.convolve(np.pad(y, 7, 'edge'), np.ones(15) / 15, 'valid')
     def grid(s, f, k):
-        u = W // 3; cw, ch = u, int(round(H * 400 / 1920)); RY = [int(round(H * v / 1920)) for v in (0, 400, 1120, 1520)]; I = np.zeros((H, W, 3), F) + (0, 217, 255); h12 = int(H * 1200 / 1920)
+        u = W // 3; cw, ch = u, int(round(H * 400 / 1920)); RY = [int(round(H * v / 1920)) for v in (0, 400, 1120, 1520)]; I = np.zeros((H, W, 3), F) + (255, 144, 0); h12 = int(H * 1200 / 1920)
         for c in range(1, 13):
             n = k - (c - 1); e = min(float(back((n + 1) / 6)) if n < 6 else 1., 1.)
             if n < 0: continue
