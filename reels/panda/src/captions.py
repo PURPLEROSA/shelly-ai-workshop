@@ -14,7 +14,7 @@ def whole(x, notch=()):
     for i in range(1, n): d[l == i] = 255 * (st[i][0] > 0 and st[i][1] > 0 and st[i][0] + st[i][2] < w and st[i][1] + st[i][3] < h)
     x = x.copy()
     if len(notch):
-        a = cv2.copyMakeBorder((x[..., 3] > 127).astype(np.uint8), 60, 60, 60, 60, cv2.BORDER_CONSTANT); z = (cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (57, 57))) - a)[60:-60, 60:-60]; _, c = cv2.connectedComponents(z); z = np.isin(c, np.unique(c[:, list(notch)])[1:]).astype(np.uint8)
+        a = cv2.copyMakeBorder((x[..., 3] > 127).astype(np.uint8), 160, 160, 160, 160, cv2.BORDER_CONSTANT); z = (cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (241, 241))) - a)[160:-160, 160:-160]; _, c = cv2.connectedComponents(z); z = np.isin(c, np.unique(c[:, list(notch)])[1:]).astype(np.uint8)
         g = cv2.GaussianBlur(cv2.dilate(z, np.ones((5, 5), np.uint8)) * F(1), (0, 0), 1.6)[..., None]; e = np.clip(cv2.distanceTransform(cv2.copyMakeBorder((x[..., 3] > 127).astype(np.uint8) | z, 1, 1, 1, 1, cv2.BORDER_CONSTANT), cv2.DIST_L2, 5)[1:-1, 1:-1] / 26, 0, 1)[..., None]; tone = np.median(x[h // 3:h // 2, w // 4:w // 3, :3].reshape(-1, 3), 0) * (.35 + .6 * np.sin(np.pi * np.minimum(e * .62, 1)))
         x[..., :3] = x[..., :3] * (1 - g) + tone * g; x[..., 3] = np.maximum(x[..., 3], np.clip(g[..., 0] * 1.6, 0, 1) * 255 * (e[..., 0] > 0))
     if d.any(): d = cv2.dilate(d, np.ones((7, 7), np.uint8)); x[..., :3] = cv2.inpaint(x[..., :3], d, 5, cv2.INPAINT_TELEA); x[..., 3] = np.maximum(x[..., 3], d)
